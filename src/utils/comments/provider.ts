@@ -40,13 +40,10 @@ export type CommentCapability = {
 };
 
 export type CommentCaptchaHostMode =
-	| "inline_value"
-	| "iframe_widget"
-	| "token_widget";
+	"inline_value" | "iframe_widget" | "token_widget";
 
 export type CommentCaptchaVerificationModel =
-	| "backend_session"
-	| "request_token";
+	"backend_session" | "request_token";
 
 export type CommentCaptchaChallenge =
 	| {

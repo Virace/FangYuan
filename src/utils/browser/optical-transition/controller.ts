@@ -1,4 +1,4 @@
-import type Swup from "@swup/astro/client/Swup";
+import type Swup from "swup";
 import { isHomePaginationPath } from "../../permalink/materialization";
 import { getArchivePath, pathsEqual, url } from "../../permalink/urls";
 import type { OpticalTransitionRenderer, TransitionFrameState } from "./types";

@@ -16,7 +16,7 @@ const args = process.argv.slice(2)
 
 if (args.length === 0) {
   console.error(`Error: No filename argument provided
-Usage: npm run new-post -- <filename>`)
+Usage: aube run new-post <filename>`)
   process.exit(1) // 终止脚本并返回错误码 1
 }
 

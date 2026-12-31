@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 @import "./tailwind-theme.css";
 @import "./prose.css";
 @import "./notices.css";

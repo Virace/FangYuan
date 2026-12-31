@@ -36,11 +36,11 @@ FangYuan 现在更适合按“双仓”来维护：公开仓库存放主题源�
 当前仓库已经内置了内部演示模式和外部内容模式：
 
 ```bash
-pnpm dev:internal
-pnpm dev:external
+aube run dev:internal
+aube run dev:external
 
-pnpm build:internal
-pnpm build:external
+aube run build:internal
+aube run build:external
 ```
 
 - `internal`：使用仓库内 `src/content/` 和默认配置，适合主题演示、功能测试和公开 demo

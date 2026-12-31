@@ -66,8 +66,8 @@ siteConfig:
 
 ## 验证入口
 
-- `pnpm test`：覆盖晚挂载、优先让位、全保护排队、暂停计时、跨页隔离、视口回队和 10 条容量。
-- `pnpm test:e2e`：默认内部 demo 的核心导航、可访问性、交互和打赏回归。
-- `pnpm test:e2e:qingyan`：显式开启测试用 QingYan 的独立内部构建，复用现有 fetch mock；覆盖全局通知、评论、验证码和投票。与默认构建串行执行，均使用 4331 预览端口，不访问真实 QingYan。
+- `aube run test`：覆盖晚挂载、优先让位、全保护排队、暂停计时、跨页隔离、视口回队和 10 条容量。
+- `aube run test:e2e`：默认内部 demo 的核心导航、可访问性、交互和打赏回归。
+- `aube run test:e2e:qingyan`：显式开启测试用 QingYan 的独立内部构建，复用现有 fetch mock；覆盖全局通知、评论、验证码和投票。与默认构建串行执行，均使用 4331 预览端口，不访问真实 QingYan。
 
 宿主位于 `Layout.astro` 页面插槽之外。关键样式在 `src/styles/notices.css`，通过全局入口导入；调度模型不依赖 Svelte 或 DOM。

@@ -12,6 +12,11 @@ export const ko: Translation = {
 	[Key.about]: "소개",
 	[Key.archive]: "아카이브",
 	[Key.search]: "검색",
+	[Key.searchClear]: "검색어 지우기",
+	[Key.searchEmpty]: "검색 결과가 없습니다",
+	[Key.searchEmptyHint]: "다른 검색어나 더 짧은 문구를 사용해 보세요.",
+	[Key.searchUnavailable]:
+		"검색을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
 
 	[Key.tags]: "태그",
 	[Key.categories]: "카테고리",

@@ -9,6 +9,8 @@ import { i18n } from "@i18n/translation";
     <button
         type="button"
         aria-label="Light/Dark Mode"
+        aria-expanded="false"
+        aria-controls="light-dark-panel"
         class="relative btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
         id="scheme-switch"
     >
@@ -23,7 +25,7 @@ import { i18n } from "@i18n/translation";
         </div>
     </button>
 
-    <div id="light-dark-panel" class="hidden lg:block absolute transition float-panel-closed top-11 -right-2 pt-5">
+    <div id="light-dark-panel" inert class="hidden lg:block absolute transition float-panel-closed top-11 -right-2 pt-5">
         <div class="float-panel p-2">
             <button
                 type="button"
@@ -68,7 +70,7 @@ function initLightDarkSwitch() {
 	const root = document.getElementById("light-dark-switch");
 	const switchBtn = document.getElementById("scheme-switch");
 	const panel = document.getElementById("light-dark-panel");
-	if (!root || !switchBtn || root.dataset.bound === "true") return;
+	if (!root || !switchBtn || !panel || root.dataset.bound === "true") return;
 	root.dataset.bound = "true";
 
 	const icons = root.querySelectorAll<HTMLElement>("[data-theme-icon]");
@@ -100,13 +102,32 @@ function initLightDarkSwitch() {
 		switchScheme(themeSequence[nextIdx]);
 	});
 
+	const setOpen = (open: boolean) => {
+		panel.inert = !open;
+		panel.classList.toggle("float-panel-closed", !open);
+		switchBtn.setAttribute("aria-expanded", String(open));
+	};
 	switchBtn.addEventListener("mouseenter", () => {
-		panel?.classList.remove("float-panel-closed");
+		if (panel.offsetWidth) setOpen(true);
 	});
 
 	root.addEventListener("mouseleave", () => {
-		panel?.classList.add("float-panel-closed");
+		if (!panel.contains(document.activeElement)) setOpen(false);
 	});
+	root.addEventListener("focusout", (event) => {
+		if (!root.contains(event.relatedTarget as Node | null)) setOpen(false);
+	});
+	root.addEventListener("keydown", (event) => {
+		if (event.key === "ArrowDown" && event.target === switchBtn && panel.offsetWidth) {
+			event.preventDefault();
+			setOpen(true);
+			options[0]?.focus();
+		} else if (event.key === "Escape" && !panel.inert) {
+			switchBtn.focus();
+			setOpen(false);
+		}
+	});
+	document.addEventListener("swup:visit:start", () => setOpen(false));
 
 	for (const option of options) {
 		option.addEventListener("click", () => {
@@ -117,9 +138,7 @@ function initLightDarkSwitch() {
 
 	const darkModePreference = window.matchMedia("(prefers-color-scheme: dark)");
 	darkModePreference.addEventListener("change", () => {
-		const mode = getStoredTheme();
-		applyThemeToDocument(mode);
-		syncUI(mode);
+		applyThemeToDocument(currentMode);
 	});
 
 	syncUI(currentMode);

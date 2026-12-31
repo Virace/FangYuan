@@ -3,6 +3,7 @@ import type {
 	PostPatternRule,
 	TrailingSlashStrategy,
 } from "../../types/config";
+import { formatDateToYYYYMMDD } from "../content/date.ts";
 import { applyTrailingSlash } from "./materialization.ts";
 
 type PermalinkRenderInput = {
@@ -198,12 +199,13 @@ export function resolvePermalinkForEntry(input: ResolvePermalinkInput): string {
 				)
 			: input.pattern;
 	const render = compilePattern(pattern);
+	const [year, month, day] = formatDateToYYYYMMDD(input.published).split("-");
 	const publicPath = render({
 		slug,
 		path: buildPathToken(input.entryId),
-		year: String(input.published.getFullYear()),
-		month: String(input.published.getMonth() + 1).padStart(2, "0"),
-		day: String(input.published.getDate()).padStart(2, "0"),
+		year,
+		month,
+		day,
 		id: normalizeEntryId(input.entryId),
 		type: input.entryType === "post" ? "posts" : "spec",
 	});

@@ -50,6 +50,64 @@ test("mobile search panel opens and shows search results", async ({ page }) => {
 
 	await expect(page.locator("#search-panel a").first()).toBeVisible();
 	await expect(page.locator("#search-panel")).toContainText("Markdown");
+
+	const firstResult = page.locator("#search-panel a").first();
+	const target = await firstResult.evaluate((link: HTMLAnchorElement) => link.href);
+	await firstResult.click();
+	await expect(page).toHaveURL(target);
+	await expect(page.getByRole("button", { name: "Search Panel" })).toHaveAttribute(
+		"aria-expanded", "false",
+	);
+});
+
+test("late search results cannot replace a newer query or reopen a dismissed panel", async ({ page }) => {
+	await page.setViewportSize(VIEWPORTS.desktop);
+	await prepareStablePage(page, SITE_ROUTES.home);
+	await waitForPagefind(page);
+
+	// 仅延迟 Pagefind 返回的摘要，输入、关闭与渲染仍走真实页面。
+	const pending = await page.evaluateHandle(() => {
+		const releases = new Map<string, () => void>();
+		window.pagefind = {
+			async search(query: string) {
+				return {
+					results: [{
+						async data() {
+							await new Promise<void>((resolve) => releases.set(query, resolve));
+							return { url: "/markdown/", meta: { title: query }, excerpt: query };
+						},
+					}],
+				};
+			},
+		};
+		return releases;
+	});
+
+	const input = page.locator("#search-bar input");
+	const panel = page.locator("#search-panel");
+	async function start(query: string) {
+		await input.fill(query);
+		await expect.poll(() => pending.evaluate((requests, key) => requests.has(key), query)).toBe(true);
+	}
+	async function finish(query: string) {
+		await pending.evaluate(async (requests, key) => {
+			requests.get(key)!();
+			await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+		}, query);
+	}
+
+	await start("old");
+	await start("new");
+	await finish("new");
+	await expect(panel.getByRole("link")).toContainText("new");
+	await finish("old");
+	await expect(panel.getByRole("link")).toContainText("new");
+
+	await start("dismissed");
+	await input.press("Escape");
+	await finish("dismissed");
+	await expect(panel).toHaveClass(/float-panel-closed/);
+	await expect(panel.getByRole("link")).toHaveCount(0);
 });
 
 test("mobile nav menu opens and closes after outside click", async ({ page }) => {

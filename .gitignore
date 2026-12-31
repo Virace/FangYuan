@@ -11,7 +11,7 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
+aube-debug.log*
 
 # environment variables
 .env
@@ -40,5 +40,8 @@ yarn.lock
 # Playwright artifacts
 playwright-report/
 test-results/
-tests/e2e/visual.spec.ts-snapshots/
 .playwright-mcp/
+
+# Local visual checks and reference images
+/.visual/
+tests/e2e/*-snapshots/*.png

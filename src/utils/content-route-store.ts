@@ -10,6 +10,7 @@ import path from "node:path";
 import { parse, stringify } from "yaml";
 import { defaultSiteConfig } from "../default-config.ts";
 import type { PermalinkConfig } from "../types/config.ts";
+import { parseFrontmatterDate } from "./content/frontmatter-date.ts";
 import {
 	appendRoutePaths,
 	type ContentRouteRegistry,
@@ -25,10 +26,7 @@ import {
 import { resolvePermalinkForEntry } from "./permalink/resolver.ts";
 import { resolveSiteSourceContext } from "./site-source/context.ts";
 import { loadExternalSiteConfigYaml } from "./site-source/external-config.ts";
-import {
-	normalizeConfiguredBase,
-	normalizeConfiguredSite,
-} from "./site-source/runtime-config.ts";
+import { resolveBuildSiteConfig } from "./site-source/source.ts";
 
 export type RouteSnapshot = {
 	siteRoot: string;
@@ -42,7 +40,6 @@ export type RouteSnapshot = {
 	inputDigest: string;
 	base: string;
 	site: string | null;
-	reservedPaths: string[];
 	permalink: PermalinkConfig;
 };
 
@@ -131,7 +128,7 @@ function entryRoute(
 	const entryId = match[2].replace(/\/index$/, "");
 	const kind = match[1] === "posts" ? "post" : "spec";
 	const published = frontmatter.published
-		? new Date(String(frontmatter.published))
+		? parseFrontmatterDate(frontmatter.published)
 		: new Date("1970-01-01T00:00:00Z");
 	if (Number.isNaN(published.getTime()))
 		throw new Error(`${sourcePath} 的 published 日期无效。`);
@@ -192,16 +189,7 @@ export function readRouteSnapshot({
 		...defaultSiteConfig.permalink,
 		...external?.siteConfig?.permalink,
 	};
-	const base = normalizeConfiguredBase(
-		external?.siteConfig?.base ??
-			process.env.FANGYUAN_BASE ??
-			defaultSiteConfig.base,
-	);
-	const site = normalizeConfiguredSite(
-		external?.siteConfig?.site ??
-			process.env.FANGYUAN_SITE ??
-			defaultSiteConfig.site,
-	);
+	const { base, site } = resolveBuildSiteConfig(external);
 	const registryPath = path.join(siteRoot, "content-routes.yaml");
 	const registryText = existsSync(registryPath)
 		? readInside(siteRoot, registryPath)
@@ -259,15 +247,6 @@ export function readRouteSnapshot({
 	const routes = [...sources].map(([sourcePath, source]) =>
 		entryRoute(sourcePath, source, permalink),
 	);
-	const archivePath = resolvePermalinkForEntry({
-		entryType: "spec",
-		entryId: "archive",
-		fileStem: "archive",
-		pattern: permalink.pagesPattern,
-		published: new Date("1970-01-01T00:00:00Z"),
-		aliasValidation: permalink.aliasValidation,
-		trailingSlash: permalink.trailingSlash,
-	});
 	assertNoRouteSaveLock(siteRoot);
 	return {
 		siteRoot,
@@ -281,7 +260,6 @@ export function readRouteSnapshot({
 		inputDigest: digest.digest("hex"),
 		base,
 		site,
-		reservedPaths: [archivePath],
 		permalink,
 	};
 }

@@ -1,5 +1,5 @@
 ---
-import { profileConfig, siteConfig } from "../config";
+import { profileConfig } from "../config";
 import policeEmblem from "../theme-assets/icons/police-emblem.png";
 import {
 	footerCustomHtmlLooksLikeMarkup,
@@ -27,7 +27,7 @@ const policeEmblemSrc = policeEmblem.src;
 <div class="transition rounded-2xl mb-8 flex flex-col items-center justify-center px-6">
     <div class="transition text-60 text-sm text-center">
         &copy; <span id="copyright-year">{currentYear}</span> {profileConfig.name}. ALL RIGHTS RESERVED.
-        {siteConfig.site ? (
+        {Astro.site ? (
 			<Fragment>
 				{" / "}
 				<a class="transition link text-btn-content font-medium" target="_blank" href={url('rss.xml')}>RSS</a> /

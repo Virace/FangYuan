@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
 	SITE_ROUTES,
 	VIEWPORTS,
@@ -7,9 +7,15 @@ import {
 	openMobileNavMenu,
 } from "./support/site-fixtures";
 
+async function gotoAndWaitForSwup(page: Page, path: string) {
+	await gotoAndWaitForApp(page, path);
+	// Swup 在浏览器空闲时初始化，网络空闲时可能还不能订阅导航事件。
+	await page.waitForFunction(() => Boolean(window.swup?.hooks));
+}
+
 test("mobile menu arrows keep drawing across swup navigation and history", async ({ page }) => {
 	await page.setViewportSize(VIEWPORTS.mobile);
-	await gotoAndWaitForApp(page, SITE_ROUTES.home);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.home);
 	const panel = page.locator("#nav-menu-panel");
 	const originalPanel = await panel.elementHandle();
 	const arrows = panel.locator('a:not([target="_blank"]) svg');
@@ -64,7 +70,7 @@ test("mobile menu arrows keep drawing across swup navigation and history", async
 test("swup navigation updates title and article shell", async ({ page }) => {
 	const consoleErrors = installConsoleErrorCollector(page);
 
-	await gotoAndWaitForApp(page, SITE_ROUTES.home);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.home);
 	await page.locator(`a[href="${SITE_ROUTES.postBasic}"]`).first().click();
 
 	await page.waitForURL((url) => url.pathname === SITE_ROUTES.postBasic);
@@ -81,7 +87,7 @@ test("swup navigation updates title and article shell", async ({ page }) => {
 test("swup navigation keeps article toc in the right rail", async ({ page }) => {
 	await page.setViewportSize({ width: 1600, height: 900 });
 
-	await gotoAndWaitForApp(page, SITE_ROUTES.home);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.home);
 	await page.locator(`a[href="${SITE_ROUTES.postBasic}"]`).first().click();
 	await page.waitForURL((url) => url.pathname === SITE_ROUTES.postBasic);
 
@@ -117,7 +123,7 @@ test("swup navigation keeps article toc in the right rail", async ({ page }) => 
 
 test("the pinned sidebar stays in place when opening a lower homepage article", async ({ page }) => {
 	await page.setViewportSize(VIEWPORTS.desktop);
-	await gotoAndWaitForApp(page, SITE_ROUTES.home);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.home);
 	const article = page.locator(`main a[data-transition-title][href="${SITE_ROUTES.postWithCover}"]`);
 	const position = await article.evaluate(async (link: HTMLAnchorElement) => {
 		link.scrollIntoView({ block: "center", behavior: "instant" });
@@ -140,7 +146,7 @@ test("the pinned sidebar stays in place when opening a lower homepage article", 
 
 test("deep article navigation hides the old TOC and restores the new headings on scroll", async ({ page }) => {
 	await page.setViewportSize({ width: 1600, height: 900 });
-	await gotoAndWaitForApp(page, SITE_ROUTES.postComplex);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.postComplex);
 	const next = page.locator("main a:has(.post-nav-title)").first();
 	await next.scrollIntoViewIfNeeded();
 	const toc = page.locator("#toc-wrapper");
@@ -172,7 +178,7 @@ for (const [source, destination, deep] of [
 	[SITE_ROUTES.postComplex, SITE_ROUTES.home, true],
 ] as const) {
 	test(`navigation plays one visible banner pulse from ${source} to ${destination} (deep=${deep})`, async ({ page }) => {
-		await gotoAndWaitForApp(page, source);
+		await gotoAndWaitForSwup(page, source);
 		const pulses = await page.evaluate(async ({ destination, deep }) => {
 			if (deep) scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
 			const banner = document.querySelector("optical-banner")!;
@@ -205,7 +211,7 @@ for (const [source, destination, deep] of [
 
 test("the footer-constrained sidebar keeps its position across the scroll jump", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 360 });
-	await gotoAndWaitForApp(page, SITE_ROUTES.postComplex);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.postComplex);
 	const jump = await page.locator("main a:has(.post-nav-title)").first().evaluate(async (link: HTMLAnchorElement) => {
 		await document.fonts.ready;
 		scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
@@ -232,7 +238,7 @@ test("the footer-constrained sidebar keeps its position across the scroll jump",
 });
 
 test("a single material preparation failure only downgrades that navigation", async ({ page }) => {
-	await gotoAndWaitForApp(page, SITE_ROUTES.home);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.home);
 	await page.evaluate(() => {
 		const getContext = HTMLCanvasElement.prototype.getContext;
 		HTMLCanvasElement.prototype.getContext = function(this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
@@ -258,7 +264,7 @@ test("a single material preparation failure only downgrades that navigation", as
 
 test("reading position survives a covered deep article navigation and back", async ({ page }) => {
 	await page.setViewportSize(VIEWPORTS.desktop);
-	await gotoAndWaitForApp(page, SITE_ROUTES.postComplex);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.postComplex);
 	const nextArticle = page.locator("main a:has(.post-nav-title)").first();
 	await nextArticle.scrollIntoViewIfNeeded();
 	const readingPosition = await page.evaluate(() => window.scrollY);
@@ -281,7 +287,7 @@ test("reading position survives a covered deep article navigation and back", asy
 test("a second destination takes over while the first page is loading", async ({ page }) => {
 	let release!: () => void;
 	const delayed = new Promise<void>(resolve => { release = resolve; });
-	await gotoAndWaitForApp(page, SITE_ROUTES.home);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.home);
 	await page.route("**/archive/", async route => {
 		await delayed;
 		await route.continue();
@@ -302,7 +308,7 @@ test("a second destination takes over while the first page is loading", async ({
 
 test("reduced motion navigates from a deep article without mounting a veil", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
-	await gotoAndWaitForApp(page, SITE_ROUTES.postComplex);
+	await gotoAndWaitForSwup(page, SITE_ROUTES.postComplex);
 	const veilMounted = await page.evaluateHandle(() => {
 		const mounted: Element[] = [];
 		new MutationObserver(records => {

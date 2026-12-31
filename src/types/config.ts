@@ -23,11 +23,7 @@ export type PostPatternRule = {
 };
 
 export type PostSortKey =
-	| "title"
-	| "published"
-	| "updated"
-	| "alias"
-	| "filename";
+	"title" | "published" | "updated" | "alias" | "filename";
 
 export type SortOrder = "asc" | "desc";
 
@@ -204,9 +200,7 @@ export type LicenseConfig = {
 };
 
 export type LIGHT_DARK_MODE =
-	| typeof LIGHT_MODE
-	| typeof DARK_MODE
-	| typeof AUTO_MODE;
+	typeof LIGHT_MODE | typeof DARK_MODE | typeof AUTO_MODE;
 
 export type BlogPostData = {
 	body: string;

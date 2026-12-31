@@ -1,5 +1,5 @@
+import { getSitemapLocation } from "@utils/permalink/urls";
 import type { APIContext } from "astro";
-import { getAbsolutePublicUrl } from "./rss.xml";
 
 export const prerender = true;
 
@@ -8,7 +8,7 @@ export function GET(context: APIContext): Response {
 		return new Response(null, { status: 204 });
 	}
 
-	const sitemapUrl = getAbsolutePublicUrl(context.site, "/sitemap-0.xml");
+	const sitemapUrl = getSitemapLocation(context.site, "/sitemap-0.xml");
 	const body = [
 		'<?xml version="1.0" encoding="UTF-8"?>',
 		'<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

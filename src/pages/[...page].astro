@@ -7,9 +7,9 @@ import {
 	type FileRoutedContentEntry,
 } from "../utils/content-routes";
 
-export const getStaticPaths = (async () => {
+export const getStaticPaths: GetStaticPaths = async () => {
 	return buildFileContentStaticPaths();
-}) satisfies GetStaticPaths;
+};
 
 const { route } = Astro.props as {
 	route: FileRoutedContentEntry;

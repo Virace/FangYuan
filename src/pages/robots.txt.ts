@@ -2,7 +2,7 @@ import { url } from "@utils/permalink/urls";
 import type { APIRoute } from "astro";
 
 function buildRobotsTxt(): string {
-	const lines = ["User-agent: *", "Disallow: /_astro/"];
+	const lines = ["User-agent: *", `Disallow: ${url("/_astro/")}`];
 
 	if (import.meta.env.SITE) {
 		lines.push(

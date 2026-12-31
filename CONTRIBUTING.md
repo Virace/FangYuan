@@ -17,21 +17,24 @@ Please use the [Conventional Commits](https://www.conventionalcommits.org/) form
 
 Branch from `develop` for new features and open pull requests against it. Release fixes, the package version, and the changelog are finalized on `develop`. Maintainers then open a pull request from `develop` to `main` and tag the merge commit after the mainline checks pass. See [the project standard](PROJECT_STANDARD.md) for versioning.
 
-Before submitting code, run the checks that match your change:
+Use the Aube version in `package.json` under `devEngines.packageManager`. Run `aube install --frozen-lockfile` to install dependencies. For dependency updates, review the changes to `package.json` and `aube-lock.yaml` together, including updates proposed by bots.
+
+Before running the browser suite for the first time, install Chromium with `aube exec playwright install chromium`. Run the checks that match your change before submitting code.
 
 ```bash
-pnpm check
-pnpm type-check
-pnpm check:svelte
-pnpm lint
-pnpm build
+aube run check
+aube run check:svelte
+aube run lint
+aube run build
 ```
 
-For behavior changes, also run the relevant Node or Playwright tests. `pnpm test` is the default fast entry and delegates to the Node behavior suite with the test runner's default file-level concurrency. Use `pnpm test:build` when the change touches build integration behavior. It prepares six successful artifacts and three expected failures with isolated output/cache directories, reuses each successful artifact across its assertions, and serializes only artifact preparation because Astro still writes a shared generated `.astro/` directory. It also verifies GitHub snapshot refresh and fallback across repeated builds that reuse the content cache. `pnpm test:system` combines the fast suite, build matrix, and core browser regression for system-level changes; visual snapshots remain a separate `pnpm test:e2e:visual` gate. Font assets come from the installed `@fontsource` packages through Astro's local provider, so builds must not depend on CDN access or a prewarmed download cache.
+`aube run check` syncs Astro types and runs TypeScript 7 on scripts and templates. It loads the Astro and Svelte content mappers as executable code. Review changes to these dependencies before running checks in an unfamiliar checkout. After sync, `aube run type-check` runs just the type checker.
 
-If `pnpm lint` reports fixable Biome diagnostics, run:
+For behavior changes, also run the relevant Node or Playwright tests. `aube run test` is the default fast entry and delegates to the Node behavior suite with the test runner's default file-level concurrency. Use `aube run test:build` when the change touches build integration behavior. It prepares six successful artifacts and three expected failures with isolated output/cache directories, reuses each successful artifact across its assertions, and serializes only artifact preparation because Astro still writes a shared generated `.astro/` directory. It also verifies GitHub snapshot refresh and fallback across repeated builds that reuse the content cache. `aube run test:system` combines the fast suite, build matrix, and core browser regression for system-level changes. Screenshot comparisons stay local and are excluded from the system suite. Font assets come from the installed `@fontsource` packages through Astro's local provider, so builds must not depend on CDN access or a prewarmed download cache.
+
+If `aube run lint` reports fixable Biome diagnostics, run:
 
 ```bash
-pnpm format
-pnpm lint
+aube run format
+aube run lint
 ```

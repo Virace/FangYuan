@@ -19,7 +19,7 @@ FangYuan 是 Astro 静态站点主题。Astro 负责路由、内容加载、页�
 - `src/utils/comments/`、`src/utils/qingyan/`、`src/utils/page-feedback/`：可选 QingYan 能力的客户端契约、状态与适配。
 - `scripts/site/`：初始化、升级、迁移和构建包装。
 - `tests/`：Node 行为测试和真实 Astro 构建产物矩阵。
-- `tests/e2e/`：核心浏览器流程、可访问性和视觉快照。
+- `tests/e2e/`：核心浏览器流程、可访问性和 ARIA 语义快照。
 
 依赖方向从路由和组件指向中心配置、类型与工具模块。底层工具可以依赖标准库、稳定第三方库和相邻纯模块，但不反向导入页面或具体 UI 组件。
 
@@ -29,7 +29,7 @@ FangYuan 是 Astro 静态站点主题。Astro 负责路由、内容加载、页�
 - `src/config.ts` 在 SSR 构建阶段读取外部配置，并以 `default-config` 为基线合并公开环境覆盖。
 - `src/content.config.ts` 根据站点源建立 content collections。
 - `src/pages/` 使用 route manifest 和 URL helper 生成首页、分页、文章、类页面、归档及 XML / text 路由。
-- `scripts/site/build-site.mjs` 是 `pnpm build*` 的统一构建入口，负责解析输出路径并调用 Astro。
+- `scripts/site/build-site.mjs` 是 `aube run build*` 的统一构建入口。`build-paths.mjs` 校验真实输入、输出和缓存路径，`build-output.mjs` 管理暂存与替换。Astro 和 Pagefind 使用同一个暂存目录。
 
 ## 核心数据流
 
@@ -67,6 +67,8 @@ GitHub 卡片先由内容插件生成基础 HTML，再在 Astro 本轮 HTML 输�
 静态 HTML 启动后，Svelte island 负责搜索、归档筛选、全局通知、评论、文章反馈与阅读统计；顶栏明暗切换、主题色滑块、导航与回顶控件由纯 Astro 承载。Swup 更新 `main` 与 TOC 容器；跨页仍必须有效的 dialog、drawer、backdrop、定位和过渡样式由全局样式提供。QingYan 能力由公开配置和 bootstrap 响应启用，关闭时不挂载对应交互面。
 
 页面和块级公式使用原生滚动。在使用传统滚动条的桌面环境中，主题按实际滚动位置显示浮动滑块，并将拖动映射到原生滚动区域。切页时只为新正文重新绑定公式滑块。
+
+`Layout.astro` 在首屏加载完成后的空闲时段按需载入 `src/utils/browser/site-navigation.ts`。该模块初始化 Swup、预加载、无障碍、滚动、头部更新和脚本插件，并在内容置换前后及页面显示时派发 Astro 生命周期事件。
 
 常规正向导航由 `src/utils/browser/optical-transition/` 协调。Swup 取页与入幕并行，主栏完全遮蔽后才缩短滚动距离，到顶后允许置换正文。独立于替换容器的固定画布逐帧跟踪主栏；默认的 `liquid-rain` 渲染器通过 `OpticalTransitionRenderer` 接收阶段、几何、滚速与目的页标题。此前曾在光幕中央绘制目的页标题印记与底线，但因主栏与整站中心存在水平偏置、且主页/归档/文章容器高度不一导致纵向重心不稳，当前版本暂时关闭光幕文字印记，仅保留光学流体与光带转场（相关契约仍保留在 `TransitionFrameState["imprint"]`）。历史导航、锚点和减少动态效果沿用各自的滚动入口。
 

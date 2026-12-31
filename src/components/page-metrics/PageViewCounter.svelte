@@ -5,12 +5,19 @@ import { getQingYanClient } from "@utils/qingyan/client";
 import type { QingYanClientConfig } from "@utils/qingyan/contracts";
 import { onMount } from "svelte";
 
-export let postKey: string;
-export let postTitle = "";
-export let postUrl = "";
-export let qingyan: QingYanClientConfig | null = null;
+let {
+	postKey,
+	postTitle = "",
+	postUrl = "",
+	qingyan = null,
+}: {
+	postKey: string;
+	postTitle?: string;
+	postUrl?: string;
+	qingyan?: QingYanClientConfig | null;
+} = $props();
 
-let pageViewCount: number | null = null;
+let pageViewCount = $state<number | null>(null);
 
 onMount(() => {
 	const client = getQingYanClient(qingyan);

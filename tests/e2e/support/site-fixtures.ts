@@ -155,7 +155,10 @@ export async function disableMotion(page: Page): Promise<void> {
 			*,
 			*::before,
 			*::after {
-				animation: none !important;
+				/* 保留动画结束状态，避免取消入场动画后正文停在透明的初始帧。 */
+				animation-duration: 0s !important;
+				animation-delay: 0s !important;
+				animation-iteration-count: 1 !important;
 				transition: none !important;
 				scroll-behavior: auto !important;
 			}
