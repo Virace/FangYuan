@@ -1,7 +1,7 @@
 <script lang="ts">
 import { COMMENT_EMOJIS } from "@constants/comment-emojis";
 
-export let onSelect: ((emoji: string) => void) | null = null;
+let { onSelect }: { onSelect?: ((emoji: string) => void) | null } = $props();
 </script>
 
 <div class="comment-emoji-grid">
@@ -9,7 +9,7 @@ export let onSelect: ((emoji: string) => void) | null = null;
 		<button
 			type="button"
 			class="comment-action comment-emoji-cell text-base"
-			on:click={() => onSelect?.(emoji)}
+			onclick={() => onSelect?.(emoji)}
 		>
 			{emoji}
 		</button>

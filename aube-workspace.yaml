@@ -1,0 +1,12 @@
+# 保持隔离的项目依赖树，确保框架集成可以解析本地依赖。
+enableGlobalVirtualStore: false
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  sharp: true
+  swup: false
+# SVGO 4.1.0 的 ESM 入口仍依赖旧选择器和 domutils，仅修正该版本。
+# 更新 SVGO 时复核上游范围与 SVG 优化结果，移除不再需要的覆盖。
+overrides:
+  'svgo@4.1.0>css-select': '7.0.0'
+  'svgo@4.1.0>css-what': '8.1.0'

@@ -16,7 +16,7 @@ const flagMap = {
 };
 
 const rawArgs = process.argv.slice(2);
-const astroArgs = ["exec", "astro", "dev"];
+const astroArgs = ["exec", "--no-install", "astro", "dev"];
 const env = {
 	...process.env,
 	QINGYAN_DEV_PROXY_TARGET: "mock",
@@ -59,7 +59,7 @@ if (!astroArgs.includes("--port")) {
 	astroArgs.push("--port", "4321");
 }
 
-const child = spawn("pnpm", astroArgs, {
+const child = spawn("aube", astroArgs, {
 	stdio: "inherit",
 	env,
 });

@@ -12,6 +12,10 @@ export const vi: Translation = {
 	[Key.about]: "Giới thiệu",
 	[Key.archive]: "Kho bài",
 	[Key.search]: "Tìm kiếm",
+	[Key.searchClear]: "Xóa tìm kiếm",
+	[Key.searchEmpty]: "Không có kết quả phù hợp",
+	[Key.searchEmptyHint]: "Hãy thử từ khóa khác hoặc cụm từ ngắn hơn.",
+	[Key.searchUnavailable]: "Không thể tìm kiếm lúc này. Vui lòng thử lại sau.",
 
 	[Key.tags]: "Thẻ",
 	[Key.categories]: "Danh mục",

@@ -24,7 +24,7 @@ export function buildArchivePostGroups(
 
 	const groupedPosts = timelinePosts.reduce(
 		(accumulator, post) => {
-			const year = post.data.published.getFullYear();
+			const year = post.data.published.getUTCFullYear();
 			if (!accumulator[year]) {
 				accumulator[year] = [];
 			}

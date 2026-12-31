@@ -10,6 +10,10 @@ export const zh_CN: Translation = {
 	[Key.about]: "关于",
 	[Key.archive]: "归档",
 	[Key.search]: "搜索",
+	[Key.searchClear]: "清空搜索",
+	[Key.searchEmpty]: "未找到匹配内容",
+	[Key.searchEmptyHint]: "换一个关键词，或尝试更短的词组。",
+	[Key.searchUnavailable]: "暂时无法搜索，请稍后重试。",
 
 	[Key.tags]: "标签",
 	[Key.categories]: "分类",

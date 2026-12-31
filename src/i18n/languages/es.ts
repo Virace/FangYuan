@@ -12,6 +12,11 @@ export const es: Translation = {
 	[Key.about]: "Sobre mí",
 	[Key.archive]: "Archivo",
 	[Key.search]: "Buscar",
+	[Key.searchClear]: "Borrar búsqueda",
+	[Key.searchEmpty]: "No hay resultados",
+	[Key.searchEmptyHint]: "Prueba con otra palabra clave o una frase más corta.",
+	[Key.searchUnavailable]:
+		"La búsqueda no está disponible. Inténtalo más tarde.",
 
 	[Key.tags]: "Etiquetas",
 	[Key.categories]: "Categorías",

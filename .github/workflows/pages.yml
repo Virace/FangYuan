@@ -25,19 +25,19 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Aube
+        uses: jdx/aube-action@v1
         with:
-          run_install: false
+          version: auto
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: aube ci
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
 
       - name: Build current demo content
-        run: pnpm build:internal
+        run: aube run --no-install build:internal
         env:
           GITHUB_TOKEN: ${{ github.token }}
           FANGYUAN_SITE: https://virace.github.io

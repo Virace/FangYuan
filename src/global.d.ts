@@ -1,6 +1,4 @@
-import type Swup from "@swup/astro/client/Swup";
-import type {} from "@swup/astro/client/SwupA11yPlugin";
-import type {} from "@swup/astro/client/SwupScrollPlugin";
+import type Swup from "swup";
 
 declare global {
 	interface Window {

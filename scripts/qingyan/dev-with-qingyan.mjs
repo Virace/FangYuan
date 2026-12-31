@@ -7,7 +7,6 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fangYuanRoot = path.resolve(currentDir, "..", "..");
 const qingYanRoot = path.resolve(fangYuanRoot, "..", "QingYan");
 
-const pnpmBin = "pnpm";
 const qingYanConfigPath = existsSync(path.join(qingYanRoot, "config", "qingyan.yml"))
 	? "config/qingyan.yml"
 	: "config/qingyan.example.yml";
@@ -19,10 +18,9 @@ if (!existsSync(qingYanRoot)) {
 
 const children = [];
 
-function runBlocking(name, cwd, args, extraEnv = {}) {
-	const result = spawnSync(pnpmBin, args, {
+function runBlocking(name, cwd, script, extraEnv = {}) {
+	const result = spawnSync("aube", ["run", "--no-install", script], {
 		cwd,
-		shell: process.platform === "win32",
 		stdio: "inherit",
 		env: {
 			...process.env,
@@ -44,10 +42,9 @@ function killChildren(signal = "SIGTERM") {
 	}
 }
 
-function spawnTagged(name, cwd, args, extraEnv = {}) {
-	const child = spawn(pnpmBin, args, {
+function spawnTagged(name, cwd, script, extraEnv = {}) {
+	const child = spawn("aube", ["run", "--no-install", script], {
 		cwd,
-		shell: process.platform === "win32",
 		stdio: "pipe",
 		env: {
 			...process.env,
@@ -87,10 +84,10 @@ process.on("SIGTERM", () => {
 });
 
 console.log(`[dev:full] QingYan config: ${qingYanConfigPath}`);
-runBlocking("qingyan:migrate", qingYanRoot, ["db:migrate"], {
+runBlocking("qingyan:migrate", qingYanRoot, "db:migrate", {
 	QINGYAN_CONFIG_PATH: qingYanConfigPath,
 });
-spawnTagged("qingyan", qingYanRoot, ["dev"], {
+spawnTagged("qingyan", qingYanRoot, "dev", {
 	QINGYAN_CONFIG_PATH: qingYanConfigPath,
 });
-spawnTagged("fangyuan", fangYuanRoot, ["dev"]);
+spawnTagged("fangyuan", fangYuanRoot, "dev");

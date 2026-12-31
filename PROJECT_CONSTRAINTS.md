@@ -2,14 +2,15 @@
 
 ## 技术与版本边界
 
-- Node.js 最低版本为 `22.23.4`，开发与 CI 基线为 `26.13.0`；包管理统一使用固定的 pnpm `12.18.0`，锁文件为 `pnpm-lock.yaml`。
-- 项目使用 ESM、Astro 7、TypeScript 6 严格配置、Svelte 5 和 Tailwind CSS 4。
+- Node.js 最低版本为 `22.23.4`，开发与 CI 基线为 `26.15.1`。包管理统一使用固定的 Aube `2.14.0`，锁文件为 `aube-lock.yaml`。
+- 项目使用 ESM、Astro 7、TypeScript 7 严格配置、Svelte 5 和 Tailwind CSS 4。
 - 构建目标是静态站点；浏览器交互必须保持可静态部署，不引入主题自带的常驻应用服务器。
 - 依赖升级采用最小改动并迁到新版本推荐状态，不保留没有真实需要的跨版本兼容层。
 
 ## 内容与兼容约束
 
 - 真实外部数据源可以位于任意目录，只通过 `FANGYUAN_SITE_ROOT` 注入；源码不得硬编码仓库同级目录。
+- 构建输出和缓存不得覆盖站点输入或项目源文件。自定义输出使用独立目录，构建和搜索索引成功后才替换旧产物，详见 [构建脚本说明](docs/scripts.md)。
 - `site/site.config.yaml`、frontmatter schema、固定链接规则和 QingYan 前端契约是现有消费者边界，变更时必须保留兼容性或先形成明确迁移方案。
 - `category` 允许空值或 `null`，不得在局部类型中擅自收窄。
 - 站内 URL、文章、标签和分类路径优先通过 `src/utils/` 中的现有 helper 构建。

@@ -1,21 +1,12 @@
 import { spawn } from "node:child_process";
-import { cp, rm } from "node:fs/promises";
-import { resolveSiteBuildPaths } from "./build-paths.mjs";
+import { buildSiteOutput } from "./build-output.mjs";
 
-const { finalOutDir, outDir, pagefindSite, shouldCopyOutDir } =
-	resolveSiteBuildPaths();
-
-function runPnpm(args) {
+function runTool(env, ...args) {
 	return new Promise((resolve, reject) => {
-		const command =
-			process.platform === "win32" ? (process.env.ComSpec ?? "cmd.exe") : "pnpm";
-		const commandArgs =
-			process.platform === "win32" ? ["/d", "/s", "/c", "pnpm", ...args] : args;
-		const commandLabel = `pnpm ${args.join(" ")}`;
-		const child = spawn(command, commandArgs, {
-			cwd: process.cwd(),
-			env: process.env,
+		const commandLabel = `aube exec ${args.join(" ")}`;
+		const child = spawn("aube", ["exec", "--no-install", ...args], {
 			stdio: "inherit",
+			env,
 		});
 
 		child.on("error", reject);
@@ -33,9 +24,9 @@ function runPnpm(args) {
 	});
 }
 
-await runPnpm(["exec", "astro", "build"]);
-if (shouldCopyOutDir && outDir) {
-	await rm(finalOutDir, { recursive: true, force: true });
-	await cp(outDir, finalOutDir, { recursive: true });
-}
-await runPnpm(["exec", "pagefind", "--site", pagefindSite]);
+await buildSiteOutput(async (staged, cacheDir) => {
+	const env = { ...process.env, FANGYUAN_BUILD_OUT_DIR: staged };
+	if (cacheDir) env.FANGYUAN_BUILD_CACHE_DIR = cacheDir;
+	await runTool(env, "astro", "build");
+	await runTool(env, "pagefind", "--site", staged);
+});

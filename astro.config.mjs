@@ -4,13 +4,14 @@ import { satteri, satteriHeadingIdsPlugin } from "@astrojs/markdown-satteri";
 import svelte from "@astrojs/svelte";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
-import swup from "@swup/astro";
+import elixirHeex from "@shikijs/langs/elixir-heex";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, fontProviders } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
 import { parse as parseYaml } from "yaml";
 import { resolveSiteBuildPaths } from "./scripts/site/build-paths.mjs";
+import { assertReplaceableOutput } from "./scripts/site/build-output.mjs";
 import {
 	defaultExpressiveCodeConfig,
 	defaultPageFeedbackConfig,
@@ -62,15 +63,11 @@ import {
 import { resolveDevWatchIgnoredPatterns } from "./src/utils/site-source/dev-watch-ignore.mjs";
 import { loadExternalSiteConfigYaml } from "./src/utils/site-source/external-config.ts";
 import {
-	normalizeConfiguredBase,
-	normalizeConfiguredSite,
-} from "./src/utils/site-source/runtime-config.ts";
-import {
-	loadExternalAstroSiteConfig,
 	loadExternalExpressiveCodeConfig,
 	loadExternalPermalinkConfig,
 	loadExternalQingYanDevProxyTarget,
 	resolveAstroBasePath,
+	resolveBuildSiteConfig,
 } from "./src/utils/site-source/source.ts";
 
 const expressiveCodeConfig = {
@@ -91,9 +88,11 @@ const externalSiteConfig =
 	siteSourceContext.externalConfigPath !== null
 		? loadExternalSiteConfigYaml(siteSourceContext.externalConfigPath)
 		: null;
-const externalAstroSiteConfig = loadExternalAstroSiteConfig();
 const externalPermalinkConfig = loadExternalPermalinkConfig();
 const siteBuildPaths = resolveSiteBuildPaths({ cwd: fangyuanRoot });
+if (process.argv.includes("build")) {
+	assertReplaceableOutput(siteBuildPaths.finalOutDir, fangyuanRoot);
+}
 const externalSiteRoot =
 	siteSourceContext.siteRoot ?? path.join(fangyuanRoot, "site");
 const devWatchIgnoredPatterns = resolveDevWatchIgnoredPatterns(fangyuanRoot);
@@ -104,19 +103,8 @@ const astroCommand = process.argv.includes("dev")
 	: process.argv.includes("preview")
 		? "preview"
 		: "build";
-const envSiteUrl = normalizeConfiguredSite(process.env.FANGYUAN_SITE);
-const envBasePath =
-	process.env.FANGYUAN_BASE === undefined
-		? null
-		: normalizeConfiguredBase(process.env.FANGYUAN_BASE);
-const siteUrl =
-	externalAstroSiteConfig?.site ??
-	envSiteUrl ??
-	normalizeConfiguredSite(defaultSiteConfig.site);
-const configuredBasePath =
-	externalAstroSiteConfig?.base ??
-	envBasePath ??
-	normalizeConfiguredBase(defaultSiteConfig.base);
+const { site: siteUrl, base: configuredBasePath } =
+	resolveBuildSiteConfig(externalSiteConfig);
 const basePath = resolveAstroBasePath(
 	configuredBasePath,
 	astroCommand === "dev" ? process.env.FANGYUAN_DEV_BASE : null,
@@ -509,7 +497,7 @@ export default defineConfig({
 		? { devToolbar: { enabled: false } }
 		: {}),
 	...(siteUrl ? { site: siteUrl } : {}),
-	...(siteBuildPaths.outDir ? { outDir: siteBuildPaths.outDir } : {}),
+	outDir: siteBuildPaths.finalOutDir,
 	...(siteBuildPaths.cacheDir ? { cacheDir: siteBuildPaths.cacheDir } : {}),
 	publicDir: emptyPublicDir,
 	base: basePath,
@@ -598,20 +586,6 @@ export default defineConfig({
 		...(process.env.FANGYUAN_STUDIO === "1" ? [studioIntegration()] : []),
 		externalSiteDevWatchIntegration(),
 		githubCardBuildIntegration(),
-		swup({
-			theme: false,
-			animationClass: "transition-swup-", // see https://swup.js.org/options/#animationselector
-			// the default value `transition-` cause transition delay
-			// when the Tailwind class `transition-all` is used
-			containers: ["main", "#toc"],
-			smoothScrolling: true,
-			cache: true,
-			preload: true,
-			accessibility: true,
-			updateHead: true,
-			updateBodyClass: false,
-			globalInstance: true,
-		}),
 		icon({
 			include: {
 				"material-symbols": ["*"],
@@ -622,6 +596,7 @@ export default defineConfig({
 		}),
 		expressiveCode({
 			themes: expressiveCodeThemes,
+			shiki: { langs: [elixirHeex] },
 			useDarkModeMediaQuery: false,
 			themeCssSelector: (theme) =>
 				theme.type === "dark" ? ".dark" : "[data-code-theme='light']",

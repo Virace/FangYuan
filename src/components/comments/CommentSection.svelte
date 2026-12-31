@@ -39,27 +39,18 @@ import type {
 	QingYanClientConfig,
 } from "@utils/qingyan/contracts";
 import { onDestroy, onMount, tick } from "svelte";
-import { fade, slide } from "svelte/transition";
+import { fade } from "svelte/transition";
 import type { CanonicalComment, CommentVoteChoice } from "@/types/comment";
-import CommentComposer from "./CommentComposer.svelte";
+import CommentComposer, {
+	type CommentComposerSubmitDetail,
+} from "./CommentComposer.svelte";
 import CommentHeader from "./CommentHeader.svelte";
 import CommentList from "./CommentList.svelte";
 
 const contentTransitionDuration = 180;
 
-type CommentComposerSubmitDetail = {
-	authorName: string;
-	authorEmail: string;
-	authorWebsite: string;
-	content: string;
-	rememberProfile: boolean;
-	notifyOnReply: boolean;
-};
-
 type CaptchaTarget =
-	| { kind: "composer" }
-	| { kind: "comment"; commentId: string }
-	| null;
+	{ kind: "composer" } | { kind: "comment"; commentId: string } | null;
 
 type VoteConfirmTarget = {
 	commentId: string;
@@ -78,52 +69,57 @@ type PendingVoteAction = {
 
 type PendingAction = PendingCommentAction | PendingVoteAction | null;
 
-type ReplyTarget = {
-	authorName: string;
-	avatarUrl?: string | null;
-} | null;
-
 type FangYuanDebugWindow = Window & {
 	__FANGYUAN_QINGYAN_DEBUG__?: Record<string, unknown>;
 };
 
-export let postKey: string;
-export let postTitle = "";
-export let postUrl = "";
-export let rootLimit = 5;
-export let maxDepth = 3;
-export let qingyan: QingYanClientConfig | null = null;
+type Props = {
+	postKey: string;
+	postTitle?: string;
+	postUrl?: string;
+	rootLimit?: number;
+	maxDepth?: number;
+	qingyan?: QingYanClientConfig | null;
+};
 
-const qingyanClient = getQingYanClient(qingyan);
+let {
+	postKey,
+	postTitle = "",
+	postUrl = "",
+	rootLimit = 5,
+	maxDepth = 3,
+	qingyan = null,
+}: Props = $props();
+
+const qingyanClient = $derived(getQingYanClient(qingyan));
 const pageScope = getPageNoticeScope();
 
-let capability: CommentCapability | null = null;
-let commentForm: CommentForm | null = null;
-let viewer: QingYanBootstrapViewer = {};
-let commenterProfile: CommenterProfile | null = null;
-let comments: CanonicalComment[] = [];
-let loading = true;
-let submitting = false;
-let captchaBusy = false;
-let captchaError = "";
-let captchaPrompt = "";
-let activeReplyParentId: string | null = null;
-let captchaState: CommentCaptchaState | null = null;
-let activeCaptchaTarget: CaptchaTarget = null;
-let currentSortBy: CommentSortBy = DEFAULT_COMMENT_SORT_BY;
-let currentOffset = 0;
-let totalRootCount = 0;
-let activeReplyTarget: ReplyTarget = null;
+let capability = $state.raw<CommentCapability | null>(null);
+let commentForm = $state.raw<CommentForm | null>(null);
+let viewer = $state.raw<QingYanBootstrapViewer>({});
+let commenterProfile = $state.raw<CommenterProfile | null>(null);
+let comments = $state.raw<CanonicalComment[]>([]);
+let loading = $state(true);
+let submitting = $state(false);
+let captchaBusy = $state(false);
+let captchaError = $state("");
+let captchaPrompt = $state("");
+let activeReplyParentId = $state<string | null>(null);
+let captchaState = $state.raw<CommentCaptchaState | null>(null);
+let activeCaptchaTarget = $state.raw<CaptchaTarget>(null);
+let currentSortBy = $state<CommentSortBy>(DEFAULT_COMMENT_SORT_BY);
+let currentOffset = $state(0);
+let totalRootCount = $state(0);
 let captchaFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
 let refreshBeamTimer: ReturnType<typeof setTimeout> | null = null;
-let voteBusyCommentId: string | null = null;
-let pendingVoteTarget: VoteConfirmTarget = null;
-let pendingAction: PendingAction = null;
-let captchaValue = "";
-let pendingSortBy: CommentSortBy | null = null;
-let isRefreshingList = false;
-let showSlowRefreshBeam = false;
-let threadRevision = 0;
+let voteBusyCommentId = $state<string | null>(null);
+let pendingVoteTarget = $state.raw<VoteConfirmTarget>(null);
+let pendingAction = $state.raw<PendingAction>(null);
+let captchaValue = $state("");
+let pendingSortBy = $state<CommentSortBy | null>(null);
+let isRefreshingList = $state(false);
+let showSlowRefreshBeam = $state(false);
+let threadRevision = $state(0);
 const defaultAllowedFields: CommentAuthorField[] = [
 	"nickname",
 	"email",
@@ -131,50 +127,69 @@ const defaultAllowedFields: CommentAuthorField[] = [
 ];
 const defaultRequiredFields: CommentAuthorField[] = ["nickname", "email"];
 
-$: pageSize = Math.max(1, rootLimit);
-$: currentPage =
-	totalRootCount === 0 ? 1 : Math.floor(currentOffset / pageSize) + 1;
-$: totalPages = Math.max(1, Math.ceil(totalRootCount / pageSize));
-$: hasPreviousPage = currentOffset > 0;
-$: hasNextPage = currentOffset + pageSize < totalRootCount;
-$: activeCaptchaCommentId =
+const pageSize = $derived(Math.max(1, rootLimit));
+const currentPage = $derived(
+	totalRootCount === 0 ? 1 : Math.floor(currentOffset / pageSize) + 1,
+);
+const totalPages = $derived(Math.max(1, Math.ceil(totalRootCount / pageSize)));
+const hasPreviousPage = $derived(currentOffset > 0);
+const hasNextPage = $derived(currentOffset + pageSize < totalRootCount);
+const activeCaptchaCommentId = $derived(
 	activeCaptchaTarget?.kind === "comment"
 		? activeCaptchaTarget.commentId
-		: null;
-$: activeCaptchaVoteChoice =
+		: null,
+);
+const activeCaptchaVoteChoice = $derived(
 	activeCaptchaTarget?.kind === "comment" &&
-	pendingAction?.kind === "comment_vote" &&
-	pendingAction.commentId === activeCaptchaTarget.commentId
+		pendingAction?.kind === "comment_vote" &&
+		pendingAction.commentId === activeCaptchaTarget.commentId
 		? pendingAction.choice
-		: null;
-$: activeVoteConfirmCommentId = pendingVoteTarget?.commentId ?? null;
-$: pendingVoteChoice = pendingVoteTarget?.choice ?? null;
-$: supportsVote = capability?.supportsVote ?? false;
-$: supportsCaptcha = capability?.supportsCaptcha ?? false;
-$: supportsReplyEmailNotification =
-	capability?.supportsReplyEmailNotification ?? false;
-$: replyEmailNotificationDefaultChecked =
-	capability?.replyEmailNotificationDefaultChecked ?? false;
-$: verifiedAuthor = viewer.verifiedAuthor ?? null;
-$: usingVerifiedAuthor = Boolean(verifiedAuthor);
-$: allowedFields = commentForm?.allow ?? defaultAllowedFields;
-$: inputLimits = commentForm?.limits ?? DEFAULT_COMMENT_INPUT_LIMITS;
-$: requiredFields = usingVerifiedAuthor
-	? []
-	: (commentForm?.require ?? defaultRequiredFields);
-$: showComposerCaptcha =
+		: null,
+);
+const activeVoteConfirmCommentId = $derived(
+	pendingVoteTarget?.commentId ?? null,
+);
+const pendingVoteChoice = $derived(pendingVoteTarget?.choice ?? null);
+const supportsVote = $derived(capability?.supportsVote ?? false);
+const supportsCaptcha = $derived(capability?.supportsCaptcha ?? false);
+const supportsReplyEmailNotification = $derived(
+	capability?.supportsReplyEmailNotification ?? false,
+);
+const replyEmailNotificationDefaultChecked = $derived(
+	capability?.replyEmailNotificationDefaultChecked ?? false,
+);
+const verifiedAuthor = $derived(viewer.verifiedAuthor ?? null);
+const usingVerifiedAuthor = $derived(Boolean(verifiedAuthor));
+const allowedFields = $derived(commentForm?.allow ?? defaultAllowedFields);
+const inputLimits = $derived(
+	commentForm?.limits ?? DEFAULT_COMMENT_INPUT_LIMITS,
+);
+const requiredFields = $derived(
+	usingVerifiedAuthor ? [] : (commentForm?.require ?? defaultRequiredFields),
+);
+const showComposerCaptcha = $derived(
 	supportsCaptcha &&
-	activeCaptchaTarget?.kind === "composer" &&
-	Boolean(captchaState?.required);
-$: displaySortBy = pendingSortBy ?? currentSortBy;
-$: showCommentInitialSkeleton = loading && comments.length === 0 && !capability;
-$: showCommentEmptyState = comments.length === 0 && capability?.enabled;
-$: showCommentSection = loading || capability?.enabled === true;
-$: submitBlockedByCaptcha =
-	pendingAction?.kind === "comment_submit" && showComposerCaptcha;
-$: activeReplyTarget = activeReplyParentId
-	? getReplyTarget(comments, activeReplyParentId)
-	: null;
+		activeCaptchaTarget?.kind === "composer" &&
+		Boolean(captchaState?.required),
+);
+const displaySortBy = $derived(pendingSortBy ?? currentSortBy);
+const showCommentInitialSkeleton = $derived(
+	loading && comments.length === 0 && !capability,
+);
+const showCommentEmptyState = $derived(
+	comments.length === 0 && capability?.enabled,
+);
+const showCommentSection = $derived(loading || capability?.enabled === true);
+const submitBlockedByCaptcha = $derived(
+	pendingAction?.kind === "comment_submit" && showComposerCaptcha,
+);
+const activeReplyTarget = $derived.by(() => {
+	if (!activeReplyParentId) return null;
+	const author = getCommentById(comments, activeReplyParentId)?.author;
+	return author
+		? { authorName: author.name, avatarUrl: author.avatarUrl }
+		: null;
+});
 
 function logCommentError(context: string, error: unknown) {
 	console.error(`[comments] ${context}`, error);
@@ -228,27 +243,6 @@ function setCaptchaError(message: string) {
 		},
 		getAutoDismissMs(message, "error"),
 	);
-}
-
-function getReplyTarget(
-	commentList: CanonicalComment[],
-	commentId: string,
-): ReplyTarget {
-	for (const comment of commentList) {
-		if (comment.id === commentId) {
-			return {
-				authorName: comment.author.name,
-				avatarUrl: comment.author.avatarUrl,
-			};
-		}
-
-		const childTarget = getReplyTarget(comment.children, commentId);
-		if (childTarget) {
-			return childTarget;
-		}
-	}
-
-	return null;
 }
 
 function clearVoteTransientState() {
@@ -567,7 +561,7 @@ async function handleSubmitCaptchaAction() {
 	}
 }
 
-$: updateCommentDebugHook();
+$effect(updateCommentDebugHook);
 
 async function handleSortChange(sortBy: CommentSortBy) {
 	if (sortBy === currentSortBy || pendingSortBy === sortBy) {
@@ -837,7 +831,7 @@ onDestroy(() => {
 		data-post-title={postTitle}
 	>
 		<CommentHeader count={countCommentsInTree(comments)} loading={loading}>
-			<div slot="actions">
+			{#snippet actions()}
 				{#if capability?.enabled}
 					<div
 						class="comment-sort-segmented optical-chip-static inline-grid grid-cols-2 rounded-lg text-xs"
@@ -846,29 +840,25 @@ onDestroy(() => {
 						<span class="comment-sort-thumb" aria-hidden="true"></span>
 						<button
 							type="button"
-							class="comment-sort-tab"
-							class:comment-sort-tab-active={displaySortBy === "date_desc"}
-							class:comment-sort-tab-idle={displaySortBy !== "date_desc"}
+							class={["comment-sort-tab", displaySortBy === "date_desc" ? "comment-sort-tab-active" : "comment-sort-tab-idle"]}
 							disabled={currentSortBy === "date_desc"}
 							aria-pressed={currentSortBy === "date_desc"}
-							on:click={() => void handleSortChange("date_desc")}
+							onclick={() => void handleSortChange("date_desc")}
 						>
 							{i18n(I18nKey.commentsSortNewest)}
 						</button>
 						<button
 							type="button"
-							class="comment-sort-tab"
-							class:comment-sort-tab-active={displaySortBy === "date_asc"}
-							class:comment-sort-tab-idle={displaySortBy !== "date_asc"}
+							class={["comment-sort-tab", displaySortBy === "date_asc" ? "comment-sort-tab-active" : "comment-sort-tab-idle"]}
 							disabled={currentSortBy === "date_asc"}
 							aria-pressed={currentSortBy === "date_asc"}
-							on:click={() => void handleSortChange("date_asc")}
+							onclick={() => void handleSortChange("date_asc")}
 						>
 							{i18n(I18nKey.commentsSortOldest)}
 						</button>
 					</div>
 				{/if}
-			</div>
+			{/snippet}
 		</CommentHeader>
 
 		<div class="optical-hairline mb-5" aria-hidden="true"></div>
@@ -907,8 +897,7 @@ onDestroy(() => {
 				></div>
 			{:else if comments.length > 0}
 				<div
-					class="comments-content-stack"
-					class:comments-content-updating={isRefreshingList}
+					class={["comments-content-stack", isRefreshingList && "comments-content-updating"]}
 					in:fade={{ duration: contentTransitionDuration }}
 					out:fade={{ duration: contentTransitionDuration }}
 				>
@@ -954,7 +943,7 @@ onDestroy(() => {
 									type="button"
 									class="comment-action disabled:pointer-events-none disabled:opacity-40"
 									disabled={!hasPreviousPage}
-									on:click={() => void handlePageChange(currentOffset - pageSize)}
+									onclick={() => void handlePageChange(currentOffset - pageSize)}
 								>
 									{i18n(I18nKey.commentsPaginationPrevious)}
 								</button>
@@ -962,7 +951,7 @@ onDestroy(() => {
 									type="button"
 									class="comment-action optical-chip-static disabled:pointer-events-none disabled:opacity-40"
 									disabled={!hasNextPage}
-									on:click={() => void handlePageChange(currentOffset + pageSize)}
+									onclick={() => void handlePageChange(currentOffset + pageSize)}
 								>
 									{i18n(I18nKey.commentsPaginationNext)}
 								</button>

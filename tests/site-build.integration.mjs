@@ -471,7 +471,7 @@ Docs body.
 		"hello.md",
 		`---
 title: HTML Article
-published: 2026-07-28
+published: 2026-01-01
 alias: html-article
 description: HTML permalink materialization.
 tags: [Demo]
@@ -515,6 +515,11 @@ navBarConfig:
 `,
 	);
 	await writeSpec(scenario, "about.md", "# About\n");
+	await writeSpec(
+		scenario,
+		"music.md",
+		"---\ntitle: Music\npermalink: /music/r&b/\n---\n\nRhythm and blues.\n",
+	);
 	for (const [slug, title, day] of [
 		["first", "First Article", "28"],
 		["second", "Second Article", "27"],
@@ -641,8 +646,11 @@ test(
 		await t.test("permalink-html artifact covers html directory output", async () => {
 			const scenario = await run.createScenario("permalink-html");
 			await preparePermalinkHtml(scenario);
-			const artifact = run.buildScenario(scenario);
+			const artifact = run.buildScenario(scenario, {
+				env: { TZ: "America/Los_Angeles" },
+			});
 			const homeHtml = await readBuiltFile(artifact, "index.html");
+			const archiveHtml = await readBuiltFile(artifact, "archive", "index.html");
 			const articleHtml = await readBuiltFile(
 				artifact,
 				"articles",
@@ -651,7 +659,12 @@ test(
 			);
 
 			assert.match(homeHtml, /href="\/articles\/html-article\.html\/"/);
-			assert.match(homeHtml, /href="\/archive\.html\/"/);
+			assert.match(homeHtml, /href="\/archive\/"/);
+			assert.match(articleHtml, /href="\/archive\/\?category=Demo"/);
+			assert.match(articleHtml, /href="\/archive\/\?tag=Demo"/);
+			assert.match(archiveHtml, /href="\/articles\/html-article\.html\/"/);
+			assert.match(archiveHtml, />2026<\/div>/);
+			assert.match(archiveHtml, />01-01<\/div>/);
 			assert.match(homeHtml, /href="\/renamed-docs\.html\/"/);
 			assert.match(homeHtml, /aria-label="文档"/);
 			assert.match(articleHtml, /HTML article body/);
@@ -660,19 +673,28 @@ test(
 		await t.test("permalink-mixed artifact covers file and page routes", async () => {
 			const scenario = await run.createScenario("permalink-mixed");
 			await preparePermalinkMixed(scenario);
-			const artifact = run.buildScenario(scenario);
+			const artifact = run.buildScenario(scenario, {
+				env: { FANGYUAN_BASE: "/blog/" },
+			});
 			const homeHtml = await readBuiltFile(artifact, "index.html");
 			const sitemapXml = await readBuiltFile(artifact, "sitemap-0.xml");
+			const rssXml = await readBuiltFile(artifact, "rss.xml");
+			const contentIndex = JSON.parse(await readBuiltFile(artifact, "content-index.json"));
 
 			await access(path.join(artifact.outDir, "first.html"));
 			await access(path.join(artifact.outDir, "about", "index.html"));
+			await access(path.join(artifact.outDir, "archive", "index.html"));
 			await access(path.join(artifact.outDir, "page", "2", "index.html"));
-			assert.match(homeHtml, /href="\/first\.html"/);
-			assert.match(homeHtml, /href="\/archive\/"/);
-			assert.match(homeHtml, /href="\/page\/2\/"/);
+			assert.match(homeHtml, /href="\/blog\/first\.html"/);
+			assert.match(homeHtml, /href="\/blog\/archive\/"/);
+			assert.match(homeHtml, /href="\/blog\/page\/2\/"/);
 			assert.match(homeHtml, /aria-label="主页"/);
-			assert.match(sitemapXml, /https:\/\/mixed\.example\.test\/first\.html/);
-			assert.match(sitemapXml, /https:\/\/mixed\.example\.test\/about\//);
+			assert.equal(contentIndex.base, "/blog/");
+			assert.match(rssXml, /<link>https:\/\/mixed\.example\.test\/blog\/first\.html<\/link>/);
+			for (const route of ["first.html", "about/", "archive/", "page/2/", "music/r&amp;b/"]) {
+				const location = `https://mixed.example.test/blog/${route}`;
+				assert.ok(sitemapXml.includes(`<loc>${location}</loc>`), location);
+			}
 		});
 
 		await t.test("internal-default artifact keeps internal demo assets", async () => {

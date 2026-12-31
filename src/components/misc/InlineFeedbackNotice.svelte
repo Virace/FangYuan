@@ -1,92 +1,52 @@
 <script lang="ts">
 import type { AutoDismissTone } from "@utils/browser/notice";
-import { onDestroy, tick } from "svelte";
 
-export let message = "";
-export let tone: AutoDismissTone = "info";
-export let compact = false;
-export let duration = 180;
-export let className = "";
+let {
+	message = "",
+	tone = "info",
+	compact = false,
+	duration = 180,
+	className = "",
+}: {
+	message?: string;
+	tone?: AutoDismissTone;
+	compact?: boolean;
+	duration?: number;
+	className?: string;
+} = $props();
 
 type NoticePhase = "hidden" | "entering" | "entered" | "exiting";
+let renderedMessage = $state("");
+let renderedTone = $state<AutoDismissTone>("info");
+let phase = $state<NoticePhase>("hidden");
 
-let renderedMessage = "";
-let renderedTone: AutoDismissTone = tone;
-let phase: NoticePhase = "hidden";
-let activeSignature = "";
-let settleTimer: ReturnType<typeof setTimeout> | null = null;
-let clearTimer: ReturnType<typeof setTimeout> | null = null;
-
-$: toneClass =
+const toneClass = $derived(
 	renderedTone === "success"
 		? "bg-primary/10 text-primary"
 		: renderedTone === "error"
 			? "bg-red-500/10 text-red-500"
-			: "bg-soft-contrast text-60";
+			: "bg-soft-contrast text-60",
+);
+const paddingClass = $derived(
+	compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm",
+);
 
-$: paddingClass = compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm";
-
-function clearAnimationState() {
-	if (settleTimer) {
-		clearTimeout(settleTimer);
-		settleTimer = null;
-	}
-
-	if (clearTimer) {
-		clearTimeout(clearTimer);
-		clearTimer = null;
-	}
-}
-
-function hideNotice() {
-	if (!renderedMessage) {
+$effect(() => {
+	const visible = Boolean(message);
+	if (visible) {
+		renderedMessage = message;
+		renderedTone = tone;
+		phase = "entering";
+	} else if (renderedMessage) {
+		phase = "exiting";
+	} else {
 		return;
 	}
-
-	clearAnimationState();
-	activeSignature = "";
-	phase = "exiting";
-	clearTimer = setTimeout(() => {
-		renderedMessage = "";
-		phase = "hidden";
-		clearTimer = null;
+	const timer = setTimeout(() => {
+		if (!visible) renderedMessage = "";
+		phase = visible ? "entered" : "hidden";
 	}, duration);
-}
-
-async function showNotice(
-	nextMessage: string,
-	nextTone: AutoDismissTone,
-	signature: string,
-) {
-	clearAnimationState();
-	activeSignature = signature;
-	renderedMessage = nextMessage;
-	renderedTone = nextTone;
-	phase = "entering";
-	await tick();
-	settleTimer = setTimeout(() => {
-		if (activeSignature === signature) {
-			phase = "entered";
-		}
-		settleTimer = null;
-	}, duration);
-}
-
-$: {
-	const nextSignature = message ? `${tone}:${message}` : "";
-	if (!nextSignature) {
-		hideNotice();
-	} else if (
-		nextSignature !== activeSignature ||
-		renderedMessage !== message ||
-		renderedTone !== tone
-	) {
-		void showNotice(message, tone, nextSignature);
-	}
-}
-
-onDestroy(() => {
-	clearAnimationState();
+	return () => clearTimeout(timer);
 });
 </script>
 

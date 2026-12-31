@@ -12,6 +12,10 @@ export const en: Translation = {
 	[Key.about]: "About",
 	[Key.archive]: "Archive",
 	[Key.search]: "Search",
+	[Key.searchClear]: "Clear search",
+	[Key.searchEmpty]: "No matching results",
+	[Key.searchEmptyHint]: "Try a different keyword or a shorter phrase.",
+	[Key.searchUnavailable]: "Search is unavailable. Please try again later.",
 
 	[Key.tags]: "Tags",
 	[Key.categories]: "Categories",

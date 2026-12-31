@@ -8,34 +8,38 @@
 
 ## 2. 技术栈与真实命令
 
-- 运行时：Node.js `>=22.23.4`，本地与 CI 推荐基线为 `.nvmrc` 中的 `26.13.0`。
-- 包管理器：pnpm `12.18.0`，由 `packageManager` 固定并提交 `pnpm-lock.yaml`；安装策略在 `pnpm-workspace.yaml` 中维护。
+- 构建环境使用 Node.js `>=22.23.4`，本地与 CI 基线为 `.nvmrc` 中的 `26.15.1`。静态托管不需要 Node。
+- 包管理器使用 Aube `2.14.0`，由 `package.json` 的 `devEngines.packageManager` 固定。提交 `aube-lock.yaml`，安装策略在 `aube-workspace.yaml` 中维护。
 - 模块：ESM；`package.json` 使用 `"type": "module"`。
-- 应用：Astro 7 静态站点，TypeScript 6 严格配置，交互 island 使用 Svelte 5，样式以 Tailwind CSS 4 和 `src/styles/` 为主。
-- 工具：Astro Check、TypeScript、Svelte Check、Biome、Node.js test runner、Playwright。
+- 应用采用 Astro 7 静态构建和 TypeScript 7 严格配置。交互 island 使用 Svelte 5 runes，样式以 Tailwind CSS 4 和 `src/styles/` 为主。
+- 检查工具包括 Astro 类型同步、TypeScript 与模板映射器、Svelte Check、Biome、Node.js test runner 和 Playwright。
 
 ### 安装与运行
 
 | 用途 | 命令 |
 | --- | --- |
-| 可复现安装 | `pnpm install --frozen-lockfile` |
-| 本地开发 | `pnpm dev` |
-| 内部 demo 开发 | `pnpm dev:internal` |
-| 外部站点开发 | `pnpm dev:external` |
-| 生产构建 | `pnpm build` |
-| 内部 / 外部构建 | `pnpm build:internal` / `pnpm build:external` |
+| 可复现安装 | `aube install --frozen-lockfile` |
+| 本地开发 | `aube run dev` |
+| 内部 demo 开发 | `aube run dev:internal` |
+| 外部站点开发 | `aube run dev:external` |
+| 生产构建 | `aube run build` |
+| 内部 / 外部构建 | `aube run build:internal` / `aube run build:external` |
+
+主线和 Pages 工作流从 `devEngines.packageManager` 读取 Aube 版本，在独立检出目录运行 `aube ci`。该命令会重建 `node_modules/`。本地使用表中的冻结安装命令。更新依赖时一起审阅清单和锁文件，保留 `aube-workspace.yaml` 的构建许可和项目内虚拟存储设置。
 
 ### 静态检查与格式化
 
 | 用途 | 命令 |
 | --- | --- |
-| Astro 页面、路由和内容集成 | `pnpm check` |
-| TypeScript 类型与声明隔离 | `pnpm type-check` |
-| Svelte 组件 | `pnpm check:svelte` |
-| `src/` Biome 检查 | `pnpm lint` |
-| `src/` Biome 安全修复与格式化 | `pnpm format` |
+| 同步 Astro 生成类型，再执行完整类型检查 | `aube run check` |
+| 已同步时单独检查 TypeScript、Astro、Svelte 与声明隔离 | `aube run type-check` |
+| Svelte 组件 | `aube run check:svelte` |
+| `src/` Biome 检查 | `aube run lint` |
+| `src/` Biome 安全修复与格式化 | `aube run format` |
 
-`pnpm format` 和 `pnpm lint` 只覆盖 `src/`；根配置、`scripts/` 和 `tests/` 不因一次局部任务被机械重排。
+`aube check` 检查依赖链接。`aube run check` 先运行 `astro sync`，再调用 `type-check`。干净检出或更换内容源后从 `check` 开始，已执行该入口时无需重复运行 `type-check`。TS 7 使用 `--runExternalCode` 加载 `tsconfig.json` 中的 Astro 和 Svelte 映射器，仅在信任的工作区和已审阅的依赖上执行。另用 `check:svelte` 检查 Svelte 编译器和无障碍诊断。
+
+`aube run format` 和 `aube run lint` 只覆盖 `src/`，不重排根配置、`scripts/` 和 `tests/`。
 
 Biome 解析 Markdown frontmatter，但保留代码块、frontmatter 和 HTML 示例的原文，避免格式化改变演示行号或内容语义。
 
@@ -43,15 +47,14 @@ Biome 解析 Markdown frontmatter，但保留代码块、frontmatter 和 HTML �
 
 | 层级 | 命令 | 用途 |
 | --- | --- | --- |
-| 快速默认测试 | `pnpm test` | 委托给 `test:node`，验证项目自有逻辑、脚本和边界适配 |
-| Node 测试明细入口 | `pnpm test:node` | 直接运行 `tests/*.test.mjs` |
-| 构建集成 | `pnpm test:build` | 串行准备真实 Astro 产物矩阵，并验证 GitHub 快照在内容缓存复用时刷新 |
-| 核心浏览器回归 | `pnpm test:e2e` | 构建内部 demo 后运行关键导航、交互与可访问性流程 |
-| QingYan 浏览器专项 | `pnpm test:e2e:qingyan` | 显式开启测试 API 的内部构建，验证通知、点赞、评论及验证码；与默认浏览器回归串行运行 |
-| 完整系统测试 | `pnpm test:system` | 依次运行快速测试、构建矩阵和核心浏览器回归 |
-| 视觉回归 | `pnpm test:e2e:visual` | 独立运行截图基线，不属于默认系统测试 |
+| 快速默认测试 | `aube run test` | 委托给 `test:node`，验证项目自有逻辑、脚本和边界适配 |
+| Node 测试明细入口 | `aube run test:node` | 直接运行 `tests/*.test.mjs` |
+| 构建集成 | `aube run test:build` | 串行准备真实 Astro 产物矩阵，并验证 GitHub 快照在内容缓存复用时刷新 |
+| 核心浏览器回归 | `aube run test:e2e` | 构建内部 demo 后运行关键导航、交互与可访问性流程 |
+| QingYan 浏览器专项 | `aube run test:e2e:qingyan` | 显式开启测试 API 的内部构建，验证通知、点赞、评论及验证码；与默认浏览器回归串行运行 |
+| 完整系统测试 | `aube run test:system` | 依次运行快速测试、构建矩阵和核心浏览器回归 |
 
-需要保留构建验证材料时，设置 `FANGYUAN_TEST_KEEP_ARTIFACTS=1` 后运行 `pnpm test:build`。该模式保留本轮 `.temp/test-builds/run-*/` 和 Astro 生成状态，并跳过旧验证目录清理，便于人工检查与按精确路径手动清理。
+需要保留构建验证材料时，设置 `FANGYUAN_TEST_KEEP_ARTIFACTS=1` 后运行 `aube run test:build`。该模式保留本轮 `.temp/test-builds/run-*/` 和 Astro 生成状态，并跳过旧验证目录清理，便于人工检查与按精确路径手动清理。
 
 ## 3. 代码组织
 
@@ -102,14 +105,14 @@ Biome 解析 Markdown frontmatter，但保留代码块、frontmatter 和 HTML �
 
 ### 按改动范围选择检查
 
-- `.astro`、路由、页面拼装、内容挂载或构建集成：`pnpm check`。
-- `.svelte`：`pnpm check:svelte`。
-- `.ts`、类型、配置导出或浏览器工具：`pnpm type-check`。
-- `src/` 代码完成上述检查后运行 `pnpm lint`；仅在 Biome 报可修复问题时运行 `pnpm format`，再复跑 `pnpm lint`。
-- 项目自有逻辑、脚本或配置行为：运行相关 Node 测试，交付前至少运行 `pnpm test`。
-- 构建路径、内容输入、资源、Astro 配置或产物行为：运行 `pnpm test:build`。
-- 跨页导航、Svelte island、可访问性或浏览器生命周期：运行相关 Playwright 文件；完整交付运行 `pnpm test:e2e`。
-- 系统级初始化、发布候选或跨多个层级的改动：运行 `pnpm test:system`，并叠加命中的静态检查。
+- `.astro`、路由、页面拼装、内容挂载或构建集成：`aube run check`。
+- `.svelte`：`aube run check:svelte`。
+- `.ts`、类型、配置导出或浏览器工具：`aube run type-check`。
+- `src/` 代码完成上述检查后运行 `aube run lint`；仅在 Biome 报可修复问题时运行 `aube run format`，再复跑 `aube run lint`。
+- 项目自有逻辑、脚本或配置行为：运行相关 Node 测试，交付前至少运行 `aube run test`。
+- 构建路径、内容输入、资源、Astro 配置或产物行为：运行 `aube run test:build`。
+- 跨页导航、Svelte island、可访问性或浏览器生命周期：运行相关 Playwright 文件；完整交付运行 `aube run test:e2e`。
+- 系统级初始化、发布候选或跨多个层级的改动：运行 `aube run test:system`，并叠加命中的静态检查。
 
 ### 测试策略
 
@@ -120,10 +123,10 @@ Biome 解析 Markdown frontmatter，但保留代码块、frontmatter 和 HTML �
 | 配置、固定链接、排序、迁移或脚本规则回归 | 给定输入得到稳定输出或明确失败 | Node 行为测试 | `tests/*.test.mjs`，无实时网络 | 修改对应规则时；默认快速门禁 |
 | 外部 / 内部内容源、资源或 GitHub 快照缓存行为不一致 | 隔离构建产出正确 HTML / XML / 资源；同稿缓存下快照可刷新，非法输入明确失败 | 真实构建集成 | `tests/site-build.integration.mjs`、`tests/github-card-build.integration.mjs`，串行准备 Astro 产物 | 修改构建、内容输入、资源或快照生命周期时 |
 | Swup 导航、island 交互或可访问性退化 | 浏览器中的标题、焦点、面板、主题、TOC 和 ARIA 行为正确 | Playwright E2E | `tests/e2e/`，内部 demo 构建与 Chromium | 修改浏览器交互或完整交付时 |
-| 视觉布局或字体产生非语义变化 | 截图差异经人工判断符合设计 | 独立视觉快照 + 人工验收 | `test:e2e:visual`，固定 Chromium 环境 | 明确视觉任务或发布前抽查 |
+| 视觉布局或字体产生非语义变化 | 检查不同视口下正文和控件的可见性、尺寸、滚动前后的位置及遮挡，字体与光影由人工看图复核 | 本机 BSK 布局测量与截图 | 固定视口及主题，流程、基线和报告仅保存在被忽略的 `.visual/` | 明确视觉任务或发布前抽查 |
 | QingYan / Cloudflare 真实部署差异 | 预发布环境能完成真实网络交互且不泄露内部错误 | 本地 mock/适配测试 + 预发布人工验收 | 本地测试不替代生产服务 | 修改外部契约或部署配置时 |
 
-明确 Bug、解析器、排序规则、状态转换和输入校验优先先写失败的行为测试。探索性 UI、未稳定的第三方行为或新纵向链路先定义验收场景，稳定后只自动化长期契约。
+优先用现有行为测试或一次性复现验证问题。只有长期契约缺少有效证据时才增加持久测试。新增测试或变更验收预期前，说明用户可见风险、独立判断依据和已有检查的缺口。探索性 UI 和未稳定的第三方行为先以验收场景为准。
 
 不得新增读取 `src/` 源码后用字符串或正则断言实现细节的测试。纯文案、注释、格式、私有重命名、文件移动和装饰性视觉调整通常使用目标 diff、静态检查或人工验收，不为测试数量新增自动化。
 

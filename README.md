@@ -33,21 +33,23 @@
 
 ## 快速开始
 
-环境要求：Node.js `>= 22.23.4`（开发与 CI 基线见 `.nvmrc` 中的 `26.13.0`）、pnpm `12.18.0`。
+开发与 CI 使用 Node.js `26.15.1`（最低 `22.23.4`）和 [Aube](https://aube.sh/installation) `2.14.0`。版本分别由 `.nvmrc` 和 `package.json` 指定。
 
 ### 体验仓库内置示例
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm dev:internal
+aube install --frozen-lockfile
+aube run dev:internal
 ```
+
+已有旧版依赖目录时，先确认其中没有要保留的本地修改，然后运行一次 `aube ci` 重建依赖。部署平台使用 `aube install --frozen-lockfile` 安装依赖，使用 `aube run build` 构建。只需发布 `dist/` 中的静态文件，托管端无需安装 Node。使用自定义输出目录时请先阅读[构建目录保护说明](docs/scripts.md#自定义构建目录)。
 
 ### 初始化并运行自己的站点
 
 ```bash
 node scripts/site/init-site.js
-pnpm dev
-pnpm build
+aube run dev
+aube run build
 ```
 
 初始化脚本会生成 `site/site.config.yaml`、`site/content/`、`site/assets/` 以及配套编辑器配置；之后直接维护 `site/` 即可，不要把站点私有数据改回 `src/`。已有站点升级可使用 `node scripts/site/update-site.js`。
@@ -56,12 +58,13 @@ pnpm build
 
 | 命令 | 说明 |
 | --- | --- |
-| `pnpm dev` / `pnpm build` | 默认模式开发预览与构建（自动选择外部 `site/` 或内置示例） |
-| `pnpm dev:internal` / `pnpm build:internal` | 强制使用仓库内置示例运行或构建 |
-| `pnpm dev:external` / `pnpm build:external` | 强制使用外部站点目录运行或构建 |
-| `pnpm check` | 运行 Astro 页面、路由与内容集合检查 |
-| `pnpm test` | 运行快速 Node 单元测试 |
-| `pnpm test:system` | 依次运行 Node 测试、构建矩阵与 Playwright 核心回归 |
+| `aube run dev` / `aube run build` | 默认模式开发预览与构建（自动选择外部 `site/` 或内置示例） |
+| `aube run dev:internal` / `aube run build:internal` | 强制使用仓库内置示例运行或构建 |
+| `aube run dev:external` / `aube run build:external` | 强制使用外部站点目录运行或构建 |
+| `aube run check` | 同步 Astro 类型，用 TypeScript 7 检查脚本和 Astro、Svelte 模板 |
+| `aube run check:svelte` | 检查 Svelte 编译器和无障碍诊断 |
+| `aube run test` | 运行快速 Node 单元测试 |
+| `aube run test:system` | 依次运行 Node 测试、构建矩阵与 Playwright 核心回归 |
 
 ---
 

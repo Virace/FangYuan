@@ -10,6 +10,10 @@ export const zh_TW: Translation = {
 	[Key.about]: "關於",
 	[Key.archive]: "彙整",
 	[Key.search]: "搜尋",
+	[Key.searchClear]: "清空搜尋",
+	[Key.searchEmpty]: "找不到相符的內容",
+	[Key.searchEmptyHint]: "請換個關鍵字，或試試更短的詞組。",
+	[Key.searchUnavailable]: "暫時無法搜尋，請稍後再試。",
 
 	[Key.tags]: "標籤",
 	[Key.categories]: "分類",

@@ -1,31 +1,17 @@
 <script lang="ts">
-import type { CommentCaptchaState } from "@utils/comments/provider";
-import type { CanonicalComment, CommentVoteChoice } from "@/types/comment";
+import type { ComponentProps } from "svelte";
+import type { CanonicalComment } from "@/types/comment";
 import CommentItem from "./CommentItem.svelte";
 
-export let comments: CanonicalComment[] = [];
-export let activeReplyParentId: string | null = null;
-export let activeCaptchaCommentId: string | null = null;
-export let activeCaptchaVoteChoice: CommentVoteChoice | null = null;
-export let activeVoteConfirmCommentId: string | null = null;
-export let maxDepth = 3;
-export let supportsVote = false;
-export let voteBusy = false;
-export let pendingVoteChoice: CommentVoteChoice | null = null;
-export let captchaState: CommentCaptchaState | null = null;
-export let captchaBusy = false;
-export let captchaValue = "";
-export let captchaError = "";
-export let captchaPrompt = "";
-export let onVote: ((commentId: string, choice: "up" | "down") => void) | null =
-	null;
-export let onConfirmVote:
-	| ((commentId: string, choice: CommentVoteChoice) => void | Promise<void>)
-	| null = null;
-export let onCancelVoteConfirm: (() => void) | null = null;
-export let onReply: ((commentId: string) => void) | null = null;
-export let onRefreshCaptcha: (() => void | Promise<void>) | null = null;
-export let onSubmitCaptcha: (() => void | Promise<void>) | null = null;
+type Props = Omit<ComponentProps<typeof CommentItem>, "comment" | "depth"> & {
+	comments?: CanonicalComment[];
+};
+
+let {
+	comments = [],
+	captchaValue = $bindable(""),
+	...itemProps
+}: Props = $props();
 </script>
 
 <div class="comment-list-stream">
@@ -33,28 +19,6 @@ export let onSubmitCaptcha: (() => void | Promise<void>) | null = null;
 		{#if index > 0}
 			<div class="optical-hairline" aria-hidden="true"></div>
 		{/if}
-		<CommentItem
-			comment={comment}
-			activeReplyParentId={activeReplyParentId}
-			activeCaptchaCommentId={activeCaptchaCommentId}
-			activeCaptchaVoteChoice={activeCaptchaVoteChoice}
-			activeVoteConfirmCommentId={activeVoteConfirmCommentId}
-			depth={1}
-			maxDepth={maxDepth}
-			supportsVote={supportsVote}
-			voteBusy={voteBusy}
-			pendingVoteChoice={pendingVoteChoice}
-			captchaState={captchaState}
-			captchaBusy={captchaBusy}
-			bind:captchaValue
-			captchaError={captchaError}
-			captchaPrompt={captchaPrompt}
-			onVote={onVote}
-			onConfirmVote={onConfirmVote}
-			onCancelVoteConfirm={onCancelVoteConfirm}
-			onReply={onReply}
-			onRefreshCaptcha={onRefreshCaptcha}
-			onSubmitCaptcha={onSubmitCaptcha}
-		/>
+		<CommentItem {...itemProps} {comment} bind:captchaValue />
 	{/each}
 </div>

@@ -20,49 +20,59 @@ import { fade, scale } from "svelte/transition";
 import InlineCommentCaptcha from "../comments/InlineCommentCaptcha.svelte";
 import RewardModal from "./RewardModal.svelte";
 
-export let postKey: string;
-export let postTitle = "";
-export let postUrl = "";
-export let enableLike = true;
-export let rewardItems: RewardOption[] = [];
-export let qingyan: QingYanClientConfig | null = null;
+let {
+	postKey,
+	postTitle = "",
+	postUrl = "",
+	enableLike = true,
+	rewardItems = [],
+	qingyan = null,
+}: {
+	postKey: string;
+	postTitle?: string;
+	postUrl?: string;
+	enableLike?: boolean;
+	rewardItems?: RewardOption[];
+	qingyan?: QingYanClientConfig | null;
+} = $props();
 
-const qingyanClient = getQingYanClient(qingyan);
+const qingyanClient = $derived(getQingYanClient(qingyan));
 const pageScope = getPageNoticeScope();
 
 type FangYuanDebugWindow = Window & {
 	__FANGYUAN_QINGYAN_DEBUG__?: Record<string, unknown>;
 };
 
-let capability: PageFeedbackCapability | null = null;
-let likeCount = 0;
-let liked = false;
-let loading = true;
-let likeBusy = false;
-let captchaBusy = false;
-let celebrating = false;
+let capability = $state.raw<PageFeedbackCapability | null>(null);
+let likeCount = $state(0);
+let liked = $state(false);
+let loading = $state(true);
+let likeBusy = $state(false);
+let captchaBusy = $state(false);
+let celebrating = $state(false);
 let celebrationTimer: ReturnType<typeof setTimeout> | null = null;
 const confetti = Array.from({ length: 12 }, (_, index) => ({
 	x: Math.cos((index * Math.PI) / 6) * (28 + (index % 3) * 8),
 	y: Math.sin((index * Math.PI) / 6) * (28 + (index % 3) * 8),
 	angle: index * 37,
 }));
-let captchaError = "";
-let captchaPrompt = "";
-let captchaValue = "";
-let rewardOpen = false;
-let rewardTriggerEl: HTMLButtonElement | null = null;
-let rewardEmitterEls: Array<HTMLElement | null> = [];
-let captchaState = null as CommentCaptchaState | null;
-let showCaptcha = false;
-let pendingLikeAction = false;
+let captchaError = $state("");
+let captchaPrompt = $state("");
+let captchaValue = $state("");
+let rewardOpen = $state(false);
+let rewardTriggerEl = $state<HTMLButtonElement | null>(null);
+const rewardEmitterEls = $state<Array<HTMLElement | null>>([]);
+let captchaState = $state.raw<CommentCaptchaState | null>(null);
+let showCaptcha = $state(false);
+let pendingLikeAction = $state(false);
 let captchaFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
 
-$: showLike = enableLike && (capability?.supportsLike ?? false);
-$: showReward = rewardItems.length > 0;
-$: showCard = showLike || showReward;
-$: rewardEmitterOptions =
-	rewardItems.length === 2 ? rewardItems : rewardItems.slice(0, 1);
+const showLike = $derived(enableLike && (capability?.supportsLike ?? false));
+const showReward = $derived(rewardItems.length > 0);
+const showCard = $derived(showLike || showReward);
+const rewardEmitterOptions = $derived(
+	rewardItems.length === 2 ? rewardItems : rewardItems.slice(0, 1),
+);
 
 function clearCaptchaFeedbackTimer() {
 	if (captchaFeedbackTimer) {
@@ -261,7 +271,7 @@ async function handleRefreshCaptcha() {
 	}
 }
 
-$: updatePageFeedbackDebugHook();
+$effect(updatePageFeedbackDebugHook);
 
 onDestroy(() => {
 	if (celebrationTimer) clearTimeout(celebrationTimer);
@@ -290,20 +300,17 @@ onDestroy(() => {
 				<div class="comment-captcha-popover-anchor post-like-anchor">
 					<button
 						type="button"
-						class="btn-card post-feedback-button post-like-button rounded-full border border-line-divider text-75"
-						class:border-primary={liked}
-						class:text-primary={liked}
-						class:bg-btn-plain-bg-hover={liked}
+						class={["btn-card post-feedback-button post-like-button rounded-full border border-line-divider text-75", liked && "border-primary text-primary bg-btn-plain-bg-hover"]}
 						data-liked={liked ? "true" : "false"}
 						disabled={loading || likeBusy || liked}
 						aria-pressed={liked}
-						on:click={handleLike}
+						onclick={handleLike}
 					>
 						<svg class="post-feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="10" width="4.2" height="10.5" rx="1.4" /><path d="M9.1 20.5V10l3.1-6.1a1.65 1.65 0 0 1 3.1 1.2L14.1 10h4.4a2.2 2.2 0 0 1 2.1 2.8l-1.5 5.7a2.7 2.7 0 0 1-2.6 2H9.1Z" /></svg>
 						<span class="whitespace-nowrap">
 							{liked ? i18n(I18nKey.pageFeedbackLiked) : i18n(I18nKey.pageFeedbackLike)}
 							{" "}
-							<span class="post-like-count" class:post-like-count-bump={celebrating}>{likeCount}</span>
+							<span class={["post-like-count", celebrating && "post-like-count-bump"]}>{likeCount}</span>
 						</span>
 					</button>
 					{#if celebrating}<span class="post-like-burst" aria-hidden="true">{#each confetti as particle, index}<i style={`--burst-x:${particle.x}px;--burst-y:${particle.y}px;--burst-angle:${particle.angle}deg;--burst-hue:${index * 30};`}></i>{/each}</span>{/if}
@@ -349,7 +356,7 @@ onDestroy(() => {
 					class="btn-card post-feedback-button reward-trigger rounded-full border border-line-divider text-75"
 					data-open={rewardOpen ? "true" : "false"}
 					aria-haspopup="dialog"
-					on:click={() => (rewardOpen = !rewardOpen)}
+					onclick={() => (rewardOpen = !rewardOpen)}
 				>
 					<span
 						class="reward-emitter-rim"
@@ -357,7 +364,7 @@ onDestroy(() => {
 						aria-hidden="true"
 					>
 						{#each rewardEmitterOptions as option, index (option.id)}
-							{@const accent = resolveRewardAccent(option.id, option.name)}
+							{const accent = $derived(resolveRewardAccent(option.id, option.name))}
 							<span
 								bind:this={rewardEmitterEls[index]}
 								class="reward-emitter-eye"

@@ -13,9 +13,9 @@ import {
 	type RootPageRoute,
 } from "../../utils/content-routes";
 
-export const getStaticPaths = (async ({ paginate }) => {
+export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
 	return buildRootPageStaticPaths({ paginate });
-}) satisfies GetStaticPaths;
+};
 
 const { route } = Astro.props as {
 	route: RootPageRoute;

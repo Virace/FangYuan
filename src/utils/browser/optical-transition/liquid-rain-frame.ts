@@ -30,8 +30,7 @@ export type RainWorkerMessage =
 	| { type: "stop" };
 
 type DrawingContext =
-	| CanvasRenderingContext2D
-	| OffscreenCanvasRenderingContext2D;
+	CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const circle = Math.PI * 2;
 
 function sampleRain(

@@ -7,6 +7,7 @@ import {
 import {
 	extractExternalAstroSiteConfig,
 	resolveAstroBasePath,
+	resolveBuildSiteConfig,
 } from "../src/utils/site-source/source.ts";
 
 test("normalizeConfiguredSite keeps origin-only site URLs", () => {
@@ -56,4 +57,17 @@ test("resolveAstroBasePath accepts an explicit dev-only base override", () => {
 	assert.equal(resolveAstroBasePath("/test/", undefined), "/test/");
 	assert.equal(resolveAstroBasePath("/test/", ""), "/test/");
 	assert.equal(resolveAstroBasePath("/", "/dev"), "/dev/");
+});
+
+test("the deployment environment fills an omitted base but never replaces an explicit root", () => {
+	const env = { FANGYUAN_BASE: "/blog/", FANGYUAN_SITE: "https://example.com" };
+	const siteConfig = { title: "Example" };
+	assert.deepEqual(resolveBuildSiteConfig({ siteConfig }, env), {
+		site: "https://example.com",
+		base: "/blog/",
+	});
+	assert.equal(
+		resolveBuildSiteConfig({ siteConfig: { ...siteConfig, base: "/" } }, env).base,
+		"/",
+	);
 });

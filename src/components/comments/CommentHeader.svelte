@@ -1,9 +1,15 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import type { Snippet } from "svelte";
 
-export let count = 0;
-export let loading = false;
+type Props = {
+	count?: number;
+	loading?: boolean;
+	actions?: Snippet;
+};
+
+let { count = 0, loading = false, actions }: Props = $props();
 </script>
 
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -19,5 +25,5 @@ export let loading = false;
 			<span class="text-xs text-muted">{i18n(I18nKey.commentsLoading)}</span>
 		{/if}
 	</div>
-	<slot name="actions" />
+	{@render actions?.()}
 </div>
