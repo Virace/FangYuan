@@ -54,6 +54,7 @@ const isHomePage = pathsEqual(Astro.url.pathname, url("/"));
 // defines global css variables
 // why doing this in Layout instead of GlobalStyles: https://github.com/withastro/astro/issues/6728#issuecomment-1502203757
 const configHue = siteConfig.themeColor.hue;
+const hueFixed = siteConfig.themeColor.fixed;
 if (!banner || typeof banner !== "string" || banner.trim() === "") {
 	banner = siteConfig.banner.src;
 }
@@ -159,15 +160,25 @@ const canonicalUrl =
 		<Font cssVariable="--font-jetbrains-mono" />
 
 		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline data-swup-ignore-script define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue, floatingScrollbarMedia}}>
+		<script is:inline data-swup-ignore-script define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, BANNER_HEIGHT_EXTEND, PAGE_WIDTH, configHue, hueFixed, floatingScrollbarMedia}}>
 			if (document.readyState === 'loading' && matchMedia(floatingScrollbarMedia).matches) {
 				const rootStyle = document.documentElement.style;
 				rootStyle.scrollbarWidth = 'none';
 				document.addEventListener('DOMContentLoaded', () => rootStyle.removeProperty('scrollbar-width'), { once: true });
 			}
 
-			// Load the theme from local storage
-			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
+			let theme = DEFAULT_THEME;
+			let hue = configHue;
+			try {
+				const storedTheme = localStorage.getItem('theme');
+				if ([LIGHT_MODE, DARK_MODE, AUTO_MODE].includes(storedTheme)) theme = storedTheme;
+				if (!hueFixed) {
+					const storedHue = localStorage.getItem('hue');
+					if (storedHue && Number(storedHue) >= 0 && Number(storedHue) <= 360) hue = Number(storedHue);
+				}
+			} catch {
+				// 浏览器禁用存储时保留站点默认值。
+			}
 			switch (theme) {
 				case LIGHT_MODE:
 					document.documentElement.classList.remove('dark');
@@ -183,8 +194,6 @@ const canonicalUrl =
 					}
 			}
 
-			// Load the hue from local storage
-			const hue = localStorage.getItem('hue') || configHue;
 			document.documentElement.style.setProperty('--hue', hue);
 
 			// calculate the --banner-height-extend, which needs to be a multiple of 4 to avoid blurry text
@@ -281,14 +290,22 @@ import { createLiquidRainRenderer } from "../utils/browser/optical-transition/li
 import { resolveSwupAnnouncementText } from "../utils/browser/swup-a11y";
 import { notices } from "../utils/browser/notifications";
 import { cancelGithubCards, refreshGithubCards } from "../utils/browser/github-cards";
-import {getHue, getStoredTheme, setHue, setTheme} from "../utils/browser/theme-settings";
+import {applyHueToDocument, applyThemeToDocument, getHue, getStoredTheme} from "../utils/browser/theme-settings";
 import {
 	BANNER_HEIGHT,
 	BANNER_HEIGHT_HOME,
 	BANNER_HEIGHT_EXTEND,
 	MAIN_PANEL_OVERLAPS_BANNER_HEIGHT
 } from "../constants/constants";
-import { siteConfig } from '../config';
+
+// 首屏资源加载完成后再下载导航模块，等待期间链接仍可直接访问。
+function scheduleNavigation() {
+	const load = () => import("../utils/browser/site-navigation").then(({ installSiteNavigation }) => installSiteNavigation())
+	if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(load, { timeout: 1000 })
+	else setTimeout(load, 0)
+}
+if (document.readyState === "complete") scheduleNavigation()
+else window.addEventListener("load", scheduleNavigation, { once: true })
 
 /* Preload fonts */
 // (async function() {
@@ -338,51 +355,10 @@ const isBannerEnabled = !!document.getElementById('banner-wrapper')
 const navbarElement = document.getElementById('navbar-wrapper')
 let hideNavbarOnHomeExit = false
 
-function setClickOutsideToClose(panelId: string, ignoredElementIds: string[]) {
-	document.addEventListener("click", event => {
-		const panelElement = document.getElementById(panelId);
-		const clickTarget = event.target;
-		if (!(clickTarget instanceof Node)) return;		// Ensure the event target is an HTML Node
-		for (const ignoredElementId of ignoredElementIds) {
-			const ignoredElement = document.getElementById(ignoredElementId)
-			if (ignoredElement === clickTarget || (ignoredElement?.contains(clickTarget))) {
-				return;
-			}
-		}
-		panelElement?.classList.add("float-panel-closed");
-	});
-}
-setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])
-setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
-setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
-
-
-function loadTheme() {
-	const theme = getStoredTheme()
-	setTheme(theme)
-}
-
-function loadHue() {
-	setHue(getHue())
-}
-
-function showBanner() {
-	if (!siteConfig.banner.enable) return;
-
-	const banner = document.getElementById('banner');
-	if (!banner) {
-		console.error('Banner element not found');
-		return;
-	}
-
-	banner.classList.remove('opacity-0', 'scale-105');
-}
-
 function init() {
-	// disableAnimation()()		// TODO
-	loadTheme();
-	loadHue();
-	showBanner();
+	applyThemeToDocument(getStoredTheme());
+	applyHueToDocument(getHue());
+	document.getElementById('banner')?.classList.remove('opacity-0', 'scale-105');
 	refreshGithubCards();
 }
 

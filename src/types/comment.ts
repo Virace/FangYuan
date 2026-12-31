@@ -1,9 +1,5 @@
 export type CommentStatus =
-	| "approved"
-	| "pending_remote"
-	| "local_pending"
-	| "rejected"
-	| "spam";
+	"approved" | "pending_remote" | "local_pending" | "rejected" | "spam";
 
 export type CommentAuthor = {
 	name: string;

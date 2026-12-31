@@ -27,36 +27,33 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
+      - name: Setup Aube
+        uses: jdx/aube-action@v1
         with:
-          run_install: false # Disable auto-install
+          version: auto
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: aube ci
 
-      - name: Run Astro checks
-        run: pnpm check
-
-      - name: Run TypeScript checks
-        run: pnpm type-check
+      - name: Sync Astro types and check TypeScript and templates
+        run: aube run --no-install check
 
       - name: Run Svelte checks
-        run: pnpm check:svelte
+        run: aube run --no-install check:svelte
 
       - name: Run Node test suite
-        run: pnpm test:node
+        run: aube run --no-install test:node
 
       - name: Run build artifact matrix
-        run: pnpm test:build
+        run: aube run --no-install test:build
 
       - name: Run production build
-        run: pnpm build
+        run: aube run --no-install build
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: aube exec --no-install playwright install --with-deps chromium
 
       - name: Run browser regression suite
-        run: pnpm test:e2e
+        run: aube run --no-install test:e2e

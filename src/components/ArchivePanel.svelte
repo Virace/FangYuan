@@ -2,17 +2,18 @@
 import { onMount } from "svelte";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
-import {
-	type ArchivePostGroup,
-	buildArchivePostGroups,
-} from "../utils/content/archive-groups";
+import { buildArchivePostGroups } from "../utils/content/archive-groups";
+import { formatDateToYYYYMMDD } from "../utils/content/date";
 import type { PostForList } from "../utils/content/posts";
 import { getPostUrlByEntry } from "../utils/permalink/urls";
 
-export let tags: string[] = [];
-export let categories: string[] = [];
-export let sortedPosts: PostForList[] = [];
-export let showPinnedInTimeline = true;
+let {
+	sortedPosts = [],
+	showPinnedInTimeline = true,
+}: {
+	sortedPosts?: PostForList[];
+	showPinnedInTimeline?: boolean;
+} = $props();
 
 function filterArchivePosts(
 	posts: PostForList[],
@@ -44,16 +45,21 @@ function filterArchivePosts(
 	return filteredPosts;
 }
 
-const initialGroups = buildArchivePostGroups(sortedPosts, {
-	showPinnedInTimeline,
+let filters = $state.raw<URLSearchParams | null>(null);
+const { yearGroups: groups, pinnedPosts } = $derived.by(() => {
+	const posts = filters
+		? filterArchivePosts(
+				sortedPosts,
+				filters.getAll("tag"),
+				filters.getAll("category"),
+				filters.get("uncategorized"),
+			)
+		: sortedPosts;
+	return buildArchivePostGroups(posts, { showPinnedInTimeline });
 });
-let groups: ArchivePostGroup[] = initialGroups.yearGroups;
-let pinnedPosts: PostForList[] = initialGroups.pinnedPosts;
 
 function formatDate(date: Date) {
-	const month = (date.getMonth() + 1).toString().padStart(2, "0");
-	const day = date.getDate().toString().padStart(2, "0");
-	return `${month}-${day}`;
+	return formatDateToYYYYMMDD(date).slice(5);
 }
 
 function formatTag(tagList: string[]) {
@@ -61,26 +67,8 @@ function formatTag(tagList: string[]) {
 }
 
 onMount(() => {
-	const params = new URLSearchParams(window.location.search);
-	tags = params.has("tag") ? params.getAll("tag") : [];
-	categories = params.has("category") ? params.getAll("category") : [];
-	const uncategorized = params.get("uncategorized");
-
-	if (tags.length === 0 && categories.length === 0 && !uncategorized) {
-		return;
-	}
-
-	const filteredPosts = filterArchivePosts(
-		sortedPosts,
-		tags,
-		categories,
-		uncategorized,
-	);
-	const archiveGroups = buildArchivePostGroups(filteredPosts, {
-		showPinnedInTimeline,
-	});
-	pinnedPosts = archiveGroups.pinnedPosts;
-	groups = archiveGroups.yearGroups;
+	if (window.location.search)
+		filters = new URLSearchParams(window.location.search);
 });
 </script>
 

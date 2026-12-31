@@ -105,7 +105,7 @@
       - /url: http://foo.bar
     - text: 的链接、一个指向
     - link "本地文档":
-      - /url: local-doc.html
+      - /url: ../guide/
     - text: 的链接，以及一个指向
     - link "当前文档章节标题":
       - /url: "#%E4%BA%8C%E7%BA%A7%E6%A0%87%E9%A2%98"
@@ -160,13 +160,13 @@
         - cell "<kbd>Ctrl</kbd> + <kbd>K</kbd>":
           - code: <kbd>Ctrl</kbd> + <kbd>K</kbd>
         - cell "渲染为 Ctrl + K ，适合操作指南"
-      - 'row "行内代码 `pnpm dev` 渲染为 pnpm dev，突出命令或标识符"':
+      - 'row "行内代码 `aube run dev` 渲染为 aube run dev，突出命令或标识符"':
         - cell "行内代码"
-        - 'cell "`pnpm dev`"':
-          - code: "`pnpm dev`"
-        - cell "渲染为 pnpm dev，突出命令或标识符":
+        - 'cell "`aube run dev`"':
+          - code: "`aube run dev`"
+        - cell "渲染为 aube run dev，突出命令或标识符":
           - text: ""
-          - code: pnpm dev
+          - code: aube run dev
           - text: ""
   - paragraph: 接下来是一条分隔线。
   - separator

@@ -12,6 +12,12 @@ export const tr: Translation = {
 	[Key.about]: "Hakkında",
 	[Key.archive]: "Arşiv",
 	[Key.search]: "Ara",
+	[Key.searchClear]: "Aramayı temizle",
+	[Key.searchEmpty]: "Eşleşen sonuç yok",
+	[Key.searchEmptyHint]:
+		"Farklı bir anahtar kelime veya daha kısa bir ifade deneyin.",
+	[Key.searchUnavailable]:
+		"Arama kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
 
 	[Key.tags]: "Taglar",
 	[Key.categories]: "Katagoriler",

@@ -48,9 +48,16 @@ export function getTranslation(lang: string): Translation {
 	return translationByLocale[lang.toLowerCase()] || defaultTranslation;
 }
 
+function getSiteTranslation(): Translation {
+	// 文章可以单独指定 html.lang，导航与交互组件始终使用站点语言。
+	const language = import.meta.env.SSR
+		? siteConfig.lang
+		: document.getElementById("config-carrier")?.dataset.lang;
+	return getTranslation(language || siteConfig.lang || "en");
+}
+
 export function i18n(key: I18nKey): string {
-	const lang = siteConfig.lang || "en";
-	return getTranslation(lang)[key];
+	return getSiteTranslation()[key];
 }
 
 export function resolveI18nKey(
@@ -61,8 +68,7 @@ export function resolveI18nKey(
 		return overrides[key];
 	}
 
-	const lang = siteConfig.lang || "en";
-	const translation = getTranslation(lang) as Record<string, string>;
+	const translation = getSiteTranslation() as Record<string, string>;
 	const translationKey = builtInNavKeyAliases[key] ?? key;
 	return translation[translationKey] ?? key;
 }

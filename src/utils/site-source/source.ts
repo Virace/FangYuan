@@ -1,3 +1,4 @@
+import { defaultSiteConfig } from "../../default-config.ts";
 import type {
 	AliasValidationMode,
 	TrailingSlashStrategy,
@@ -28,7 +29,7 @@ export type ExternalPermalinkConfig = {
 
 export type ExternalAstroSiteConfig = {
 	site: string | null;
-	base: string;
+	base: string | null;
 };
 
 function loadResolvedExternalSiteConfig(): ExternalSiteConfigYaml | null {
@@ -81,7 +82,25 @@ export function extractExternalAstroSiteConfig(
 
 	return {
 		site: normalizeConfiguredSite(siteConfig.site),
-		base: normalizeConfiguredBase(siteConfig.base),
+		base:
+			siteConfig.base == null ? null : normalizeConfiguredBase(siteConfig.base),
+	};
+}
+
+/** Astro 和历史路由必须使用相同的部署前缀，显式的根路径也优先于环境变量。 */
+export function resolveBuildSiteConfig(
+	config: ExternalSiteConfigYaml | null,
+	env: NodeJS.ProcessEnv = process.env,
+): { site: string | null; base: string } {
+	const external = extractExternalAstroSiteConfig(config);
+	return {
+		site:
+			external?.site ??
+			normalizeConfiguredSite(env.FANGYUAN_SITE) ??
+			normalizeConfiguredSite(defaultSiteConfig.site),
+		base:
+			external?.base ??
+			normalizeConfiguredBase(env.FANGYUAN_BASE ?? defaultSiteConfig.base),
 	};
 }
 
@@ -95,10 +114,6 @@ export function resolveAstroBasePath(
 
 export function loadExternalPermalinkConfig(): ExternalPermalinkConfig | null {
 	return extractExternalPermalinkConfig(loadResolvedExternalSiteConfig());
-}
-
-export function loadExternalAstroSiteConfig(): ExternalAstroSiteConfig | null {
-	return extractExternalAstroSiteConfig(loadResolvedExternalSiteConfig());
 }
 
 export function loadExternalExpressiveCodeConfig(): { theme?: string } | null {

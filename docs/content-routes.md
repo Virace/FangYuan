@@ -22,6 +22,8 @@ Studio 将文章移入回收站时，已有身份的登记保留全部路径并�
 
 ## 手动编辑与同步
 
+日期型固定链接按 UTC 日历解析。旧站若曾在本地时区生成跨日地址，升级前先把拟生成路径与已发布站点的 `content-index.json` 对照。已有稳定 ID 的文章按下方步骤追加新地址并保留旧地址。没有 ID 的文章可用显式 `permalink` 保持原地址。
+
 普通正文修改可直接构建。手动改 alias、permalink、文件名或站点 pattern 后，带 ID 文章的新地址若尚未登记，构建给出 `registry-outdated` 并停止。默认构建不会改写内容或登记。
 
 在主题目录设置与构建相同的站点环境，然后审阅拟写登记：
@@ -31,7 +33,7 @@ $env:FANGYUAN_SITE_MODE = "external"
 $env:FANGYUAN_SITE_ROOT = "你的站点目录"
 node scripts/site/sync-content-routes.mjs
 node scripts/site/sync-content-routes.mjs --write
-pnpm build
+aube run build
 ```
 
 同步仅追加已有 ID 的当前地址，保留全部历史，不替无 ID 旧文生成身份。Studio 保存与独立命令复用相同的校验和追加规则。
@@ -52,7 +54,7 @@ pnpm build
 
 ## 构建结果与公开索引
 
-包装构建与直接 `pnpm exec astro build` 均核对全体文章（包括草稿的路径占用）、稳定 ID、登记归属、保留路径及实际输出冲突。Windows 无法同时物化的大小写路径明确失败。`.HTML` 沿用既有解析含义并给出与 `.html` 不同的提示。相关输入在构建期间变化会使构建失败，需重建。
+包装构建与直接 `aube exec astro build` 均核对全体文章（包括草稿的路径占用）、稳定 ID、登记归属、保留路径及实际输出冲突。Windows 无法同时物化的大小写路径明确失败。`.HTML` 沿用既有解析含义并给出与 `.html` 不同的提示。相关输入在构建期间变化会使构建失败，需重建。
 
 每次完整构建重建所有历史 HTML，包括 `.html` 和目录的 `index.html`。跳转含零秒 meta refresh、canonical、可点击目标和携带查询/片段的 `location.replace`。静态跳转页通常返回 HTTP 200。RSS、sitemap、文章列表和 Pagefind 使用正式页面，不收录历史跳转。
 

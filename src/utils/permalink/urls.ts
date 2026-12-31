@@ -3,11 +3,9 @@ import { i18n } from "@i18n/translation";
 import { siteConfig } from "../../config";
 import {
 	getPaginationPublicPath,
+	getStandaloneRoutePublicPath,
 	resolveAstroBuildConfig,
 } from "./materialization";
-import { resolvePermalinkForEntry } from "./resolver.ts";
-
-const builtInRoutePublished = new Date("1970-01-01T00:00:00.000Z");
 
 function getBuiltInRouteBuildFormat(): "directory" | "file" {
 	const buildConfig = resolveAstroBuildConfig({
@@ -23,17 +21,7 @@ function getBuiltInRouteBuildFormat(): "directory" | "file" {
 }
 
 export function getArchivePath(): string {
-	return resolvePermalinkForEntry({
-		entryType: "spec",
-		entryId: "archive",
-		fileStem: "archive",
-		alias: "",
-		permalink: "",
-		pattern: siteConfig.permalink.pagesPattern,
-		published: builtInRoutePublished,
-		aliasValidation: siteConfig.permalink.aliasValidation,
-		trailingSlash: siteConfig.permalink.trailingSlash,
-	});
+	return getStandaloneRoutePublicPath("archive", getBuiltInRouteBuildFormat());
 }
 
 export function getHomePaginationPath(pageNumber: number): string {
@@ -97,4 +85,15 @@ export function getDir(path: string): string {
 
 export function url(path: string): string {
 	return joinUrl("", import.meta.env.BASE_URL, path);
+}
+
+export function getAbsolutePublicUrl(site: URL, publicPath: string): string {
+	return new URL(url(publicPath), site).href;
+}
+
+/** URL 序列化仍会保留 & 和单引号，写入站点地图时需按 XML 实体转义。 */
+export function getSitemapLocation(site: URL, publicPath: string): string {
+	return getAbsolutePublicUrl(site, publicPath)
+		.replaceAll("&", "&amp;")
+		.replaceAll("'", "&apos;");
 }

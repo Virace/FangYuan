@@ -13,14 +13,14 @@
 
 - 当前项目是 `Astro + TypeScript + Svelte` 的静态站点仓库。
 - 页面与布局骨架主要放在 `Astro` 文件中，交互型小部件使用 `Svelte` island。
-- 内容主线来自 `src/content/` 的 Markdown content collections，而不是数据库或后端接口。
+- Markdown 内容集合来自内置 `src/content/` 或外部站点的 `content/`。
 - 搜索、RSS、sitemap、Markdown 扩展与代码块增强都已经接入，新增功能时优先沿用现有集成点，不要重复造轮子。
 
 ## 分支角色
 
 - `main`：正式版分支。仅接受经过最终校验后的合并结果，不直接承载日常开发。
 - `develop`：开发集成分支。作为当前项目的默认日常开发基线，用于承接功能分支与修复分支的阶段性集成；默认不要求远端 Actions 持续通过，也不默认保证最终发布产物始终可用。
-- 预发布分支：当前未固定命名。后续按发布需要创建，用于临时上线验证与发布前问题修复；验证通过后再同步到 `main`。
+- 预发布分支按需启用。当前 Pages 工作流监听 `prerelease`，改名时同步核对部署触发器。验收后的修复先回到 `develop`。
 - 其他子分支：统一从 `develop` 拉出，用于具体功能开发、问题修复或局部实验。
 
 ## 后续开发流程
@@ -40,45 +40,18 @@
 
 ## 编码与命名习惯
 
-### 包管理与命令
+### 包管理与校验
 
-- 统一使用 `pnpm`，不引入 `npm` / `yarn` / `bun` 作为并行包管理入口。
-- 常用验证命令以 `package.json` 现有脚本为准：
-  - `pnpm check`
-  - `pnpm build`
-  - `pnpm dev`
-  - `pnpm format`
-  - `pnpm lint`
-
-### 格式化与静态检查
-
-- `src/` 下代码默认受 `Biome` 约束：
-  - 使用 `tab` 缩进
-  - JavaScript / TypeScript 默认双引号
-  - 开启 organize imports
-- 提交前必须按本轮改动范围执行对应的验证命令，不允许跳过适用门禁直接提交。
-- 命令选择按改动类型收敛：
-  - 改动了 `.astro`、路由、页面拼装、内容挂载、构建相关前端集成时，执行 `pnpm check`
-  - 改动了 `.svelte` 组件时，执行 `pnpm check:svelte`
-  - 改动了 `.ts` / 类型 / 配置导出 / 浏览器工具模块时，执行 `pnpm type-check`
-  - 这几条按作用域叠加；命中了就执行，未命中就不要为了凑流程多跑
-- `lint` 作为提交前最后一道收尾检查，默认顺序是：
-  1. 先跑本轮命中的 `check` / `check:svelte` / `type-check`
-  2. 最后跑 `pnpm lint`
-  3. 若 `pnpm lint` 失败，先跑 `pnpm format`
-  4. 再次执行 `pnpm lint`
-  5. 若仍有问题，再优先使用现有工具自动修复，最后才手动处理剩余诊断
-- 如果本轮没有 `.svelte` 改动，就不要机械执行 `pnpm check:svelte`；其他命令同理，严格按改动范围选择。
-- `format` 和 `lint` 脚本当前都只针对 `src/`，因此仓库根配置文件与 `scripts/` 下文件默认维持现状，不为“表面统一”做无关风格清洗。
-- 修改 `src/` 下代码后，如果 `pnpm lint` 已经明确给出可由 `Biome` 处理的诊断，默认先执行 `pnpm format`，让 Biome 自动处理格式化、导入排序与 safe fixes。
-- 执行 `pnpm format` 后若仍有剩余诊断，再按剩余问题手动修复；不要明知有现成自动修复入口时还直接跳过格式化阶段。
-- 只要本轮新增或修改了代码文件，交付前默认至少补跑一次与作用域匹配的验证与修复命令；不要只改代码不做回归。
-- 常规功能 / 修复任务中，如果 `format` / `lint --write` / 其他自动修复命令带出了不属于本轮任务的文件变更，应先识别这些越界文件，默认将其单独提交，与本轮任务提交分离。
+- 统一使用 Aube。安装、脚本与按改动范围叠加的门禁见 [PROJECT_STANDARD.md](PROJECT_STANDARD.md)。用 `aube run <脚本名>` 执行项目脚本。`aube run check` 包含 Astro 类型同步和完整类型检查，`aube check` 用于验证依赖链接。
+- 交付和提交前完成适用检查。先做对应的静态检查，再对 `src/` 执行 `aube run lint`。有可自动修复的诊断时先用 `aube run format`，复跑 lint 后再处理剩余问题。不要把格式化扩大到根配置、脚本和测试。
+- `src/` 使用 Biome，采用 tab 缩进、双引号和自动导入排序。
+- 常规功能 / 修复任务中，如果 `format` / `lint --write` / 其他自动修复命令带出了不属于本轮任务的文件变更，应先识别这些越界文件，获得相应提交授权后再与本轮任务分开提交。
 - 当任务明确要求全量质量门禁、全量自动修复，或明确要求“无关文件也一起修复并提交”时，自动修复带出的其他受检文件可纳入同一个维护提交；提交说明需表明这是质量门禁 / 格式化清理，并在最终汇报中列出实际影响范围。
 - `.astro` / `.svelte` 文件存在针对未使用变量、未使用导入等规则的局部放宽；修改这些文件时，优先遵循当前项目现状，不要为了迎合通用 lint 习惯硬改结构。
 
 ### 测试约束
 
+- 需要保留本机临时材料时，在 `aube run test:build` 或 `aube run test:system` 前设置 `FANGYUAN_TEST_KEEP_ARTIFACTS=1`。默认构建矩阵会清理过期的验证目录。
 - 禁止新增“读取仓库源码文件后，用正则或字符串包含关系断言实现细节”的测试。
 - 典型禁用形式包括但不限于：
   - `readFile(...src/**/*.ts|.svelte|.astro)` 后配合 `assert.match` / `assert.doesNotMatch`
@@ -105,8 +78,8 @@
   - `widget/`：侧栏、TOC、分类、主题设置等面板型组件。
 - `src/utils/`：URL、内容、日期、设置等工具函数。
 - `src/constants/`：常量和预设。
-- `src/plugins/`：Markdown / rehype / remark / expressive-code 插件扩展。
-- `src/content/`：内容集合定义与 Markdown 内容。
+- `src/plugins/`：Sätteri、Expressive Code 及 Astro 集成扩展。
+- `src/content/`：内置示例 Markdown 内容，集合定义在 `src/content.config.ts`。
 - `src/styles/`：全局样式、变量和 markdown / transition / scrollbar 等专项样式。
 - `site/`：默认本地外部站点根目录，仅作为开发和联调时的便捷默认值；真实外部数据源可以是任意符合结构的目录，并通过 `FANGYUAN_SITE_ROOT` 指向。不要把外部数据源硬编码为仓库同级 `site/`，也不要把 `site/` 当成仓库 demo 基线。
 
@@ -114,10 +87,10 @@
 
 - Astro / Svelte 组件文件使用 `PascalCase`，例如 `Navbar.astro`、`Search.svelte`、`PostFeedback.svelte`。
 - 工具、常量、插件文件使用描述性文件名，现状以 `kebab-case` 为主，例如：
-  - `content-utils.ts`
-  - `url-utils.ts`
-  - `link-presets.ts`
-  - `remark-reading-time.mjs`
+  - `content-routes.ts`
+  - `image-source.ts`
+  - `site-configuration.ts`
+  - `satteri-metadata.mjs`
 - 内容文件与路由文件按 Astro 约定命名；文章目录允许使用嵌套目录并把资源与文章同目录放置。
 
 ### 标识符命名
@@ -129,7 +102,7 @@
   - `getSortedPostsList`
   - `getTagList`
   - `getCategoryUrl`
-  - `getPostUrlBySlug`
+  - `getPostUrlByEntry`
 - 类型名使用 `PascalCase`，例如 `PostForList`、`Tag`、`Category`、`NavBarLink`。
 
 ### 导入与类型使用
@@ -149,8 +122,8 @@
 
 - 静态结构、路由和页面拼装优先放在 `Astro` 文件。
 - 需要浏览器态交互的局部功能，优先做成 `Svelte` 组件，并通过 island 方式接入 Astro 页面。
-- 现有项目已经大量通过 `src/config.ts`、`src/utils/` 和 `src/content/config.ts` 集中管理配置、URL 和内容 schema；新增实现优先接入这些中心点，不要在页面里复制规则。
-- 构建站内链接、文章链接、标签链接和分类链接时，优先复用 `src/utils/url-utils.ts` 中的 helper，不要手写基础 URL 拼接。
+- 现有项目已经大量通过 `src/config.ts`、`src/utils/` 和 `src/content.config.ts` 集中管理配置、URL 和内容 schema；新增实现优先接入这些中心点，不要在页面里复制规则。
+- 构建站内链接、文章链接、标签链接和分类链接时，优先复用 `src/utils/permalink/urls.ts` 中的 helper，不要手写基础 URL 拼接。
 
 ### 本地站点覆盖与 demo 基线
 
@@ -179,7 +152,7 @@
 
 - 文章内容放在 `src/content/posts/`。
 - 类页面内容放在 `src/content/spec/`。
-- `src/content/config.ts` 已定义 `posts` collection schema；新增文章默认遵循现有 frontmatter 结构：
+- `src/content.config.ts` 已定义 `posts` collection schema；新增文章默认遵循现有 frontmatter 结构：
   - `title`
   - `published`
   - `updated`
@@ -198,7 +171,7 @@
 - 外部站点自有共享图片资源放在外部站点根目录 `<siteRoot>/assets/`，在配置或 frontmatter 中写成 `assets/...`；未被当前配置或内容引用的占位符不应进入最终 `dist`。
 - 与文章强绑定的图片资源优先和文章 Markdown 同目录共置，例如 `src/content/posts/<slug>/cover.jpeg`。
 - `public/` 不再作为默认静态资源发布入口；favicon、打赏二维码等默认走 `src/assets/` 或外部 `<siteRoot>/assets/`，公安备案图标等主题固定资源默认走 `src/theme-assets/`。
-- 样式以 Tailwind utility class 为主，配合 `src/styles/` 下的全局 CSS / Stylus 文件；新增样式时优先复用现有变量和样式入口，不新开重复主题系统。
+- 样式以 Tailwind utility class 为主，配合 `src/styles/` 下的全局 CSS 文件；新增样式时优先复用现有变量和样式入口，不新开重复主题系统。
 - 对 `client:only="svelte"` island 中在 Swup 切页后仍必须稳定生效的 UI 行为，关键样式不要放在组件局部 `<style>` 中；应下沉到 `src/styles/modules/` 等全局样式入口。
 - 这条规则尤其适用于 `dialog/modal/drawer/popover` 这类依赖 `dialog[open]`、`::backdrop`、动画类名、定位类名的交互；若关键样式只存在于组件局部作用域，Swup 路由切换后可能出现“弹层跑到左上角、动画丢失、backdrop 失效”这类回归。
 - 组件局部 `<style>` 只适合不影响跨页交互稳定性的局部装饰；涉及切页后仍要复用的关键布局、定位、状态和过渡样式，默认走全局样式并补回归验证。

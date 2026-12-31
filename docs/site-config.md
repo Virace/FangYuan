@@ -126,7 +126,7 @@ node scripts/site/update-site.js --site-root ../my-site --apply
   - `/blog`
   - `/blog/`
   最终都会被规范成 `/blog/`
-- 注意：这里控制的是站点部署前缀，不负责内容 permalink 的路径语义。
+- 显式配置优先，包括 `/`。省略时读取 `FANGYUAN_BASE`，再回退到默认值。`FANGYUAN_DEV_BASE` 只在开发服务器运行时临时覆盖。部署前缀与内容永久链接分别配置。
 
 #### `siteConfig.postsPerPage`
 
@@ -317,11 +317,13 @@ siteConfig:
   - `/%path%/%slug%`
   - `/articles/%slug%.html`
   - `/%year%/%monthnum%/%day%/%postname%/`
+- 日期占位符、文章日期和归档年份按 UTC 日历计算。纯日期保留原年月日，含时区的时间戳按 UTC 换算。旧站升级前请核对[历史地址登记](content-routes.md)。
 
 #### `siteConfig.permalink.pagesPattern`
 
 - 作用：`spec` 类页面公开链接模板，例如 About 页面。
 - 常见用法：`/%slug%`
+- 归档是内建路由。目录模式使用 `/archive/`，文件模式使用 `/archive.html`。标签和分类筛选在这个地址上附加查询参数。
 
 #### `siteConfig.permalink.trailingSlash`
 

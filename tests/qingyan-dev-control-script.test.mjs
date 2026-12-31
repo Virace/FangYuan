@@ -39,7 +39,7 @@ test("parseQingYanDevControlArgs parses scenario flags into a normalized option 
 	);
 });
 
-test("parseQingYanDevControlArgs ignores pnpm passthrough double-dash tokens", () => {
+test("parseQingYanDevControlArgs ignores passthrough double-dash tokens", () => {
 	assert.deepEqual(
 		parseQingYanDevControlArgs([
 			"state",

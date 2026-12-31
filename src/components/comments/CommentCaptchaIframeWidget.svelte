@@ -1,26 +1,29 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { onDestroy, onMount } from "svelte";
+import { onMount } from "svelte";
 
-export let iframeSrc = "";
-export let captchaBusy = false;
-export let onRefresh: (() => void | Promise<void>) | null = null;
-export let onCancel: (() => void) | null = null;
-export let onPollCaptchaStatus: (() => void | Promise<void>) | null = null;
+type Props = {
+	iframeSrc?: string;
+	captchaBusy?: boolean;
+	onRefresh?: (() => void | Promise<void>) | null;
+	onCancel?: (() => void) | null;
+	onPollCaptchaStatus?: (() => void | Promise<void>) | null;
+};
 
-let pollTimer: ReturnType<typeof setInterval> | null = null;
+let {
+	iframeSrc = "",
+	captchaBusy = false,
+	onRefresh,
+	onCancel,
+	onPollCaptchaStatus,
+}: Props = $props();
 
 onMount(() => {
-	pollTimer = setInterval(() => {
+	const pollTimer = setInterval(() => {
 		void onPollCaptchaStatus?.();
 	}, 1000);
-});
-
-onDestroy(() => {
-	if (pollTimer) {
-		clearInterval(pollTimer);
-	}
+	return () => clearInterval(pollTimer);
 });
 </script>
 
@@ -36,11 +39,11 @@ onDestroy(() => {
 			type="button"
 			class="comment-action"
 			disabled={captchaBusy}
-			on:click={() => void onRefresh?.()}
+			onclick={() => void onRefresh?.()}
 		>
 			{i18n(I18nKey.commentsCaptchaRefresh)}
 		</button>
-		<button type="button" class="comment-action" on:click={() => onCancel?.()}>
+		<button type="button" class="comment-action" onclick={() => onCancel?.()}>
 			{i18n(I18nKey.commentsCaptchaCancel)}
 		</button>
 	</div>

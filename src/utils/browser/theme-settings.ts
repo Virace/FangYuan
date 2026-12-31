@@ -15,6 +15,22 @@ import type { LIGHT_DARK_MODE } from "@/types/config";
 const cursorTemplates = { dot, "dot-dark": darkDot, link, grab, grabbing };
 let cursorHue: number | undefined;
 
+function readPreference(key: string): string | null {
+	try {
+		return localStorage.getItem(key);
+	} catch {
+		return null;
+	}
+}
+
+function savePreference(key: string, value: string): void {
+	try {
+		localStorage.setItem(key, value);
+	} catch {
+		// 禁用存储或超出配额时仍允许修改当前页面。
+	}
+}
+
 export function getDefaultHue(): number {
 	const fallback = "250";
 	const configCarrier = document.getElementById("config-carrier");
@@ -22,12 +38,19 @@ export function getDefaultHue(): number {
 }
 
 export function getHue(): number {
-	const stored = localStorage.getItem("hue");
-	return stored ? Number.parseInt(stored, 10) : getDefaultHue();
+	if (document.getElementById("config-carrier")?.dataset.hueFixed === "true")
+		return getDefaultHue();
+	const stored = readPreference("hue");
+	const hue = stored ? Number(stored) : Number.NaN;
+	return hue >= 0 && hue <= 360 ? hue : getDefaultHue();
 }
 
 export function setHue(hue: number): void {
-	localStorage.setItem("hue", String(hue));
+	savePreference("hue", String(hue));
+	applyHueToDocument(hue);
+}
+
+export function applyHueToDocument(hue: number): void {
 	const style = document.documentElement.style;
 	style.setProperty("--hue", String(hue));
 	if (cursorHue === hue) return;
@@ -67,10 +90,13 @@ export function applyThemeToDocument(theme: LIGHT_DARK_MODE): void {
 }
 
 export function setTheme(theme: LIGHT_DARK_MODE): void {
-	localStorage.setItem("theme", theme);
+	savePreference("theme", theme);
 	applyThemeToDocument(theme);
 }
 
 export function getStoredTheme(): LIGHT_DARK_MODE {
-	return (localStorage.getItem("theme") as LIGHT_DARK_MODE) || DEFAULT_THEME;
+	const stored = readPreference("theme");
+	return stored === LIGHT_MODE || stored === DARK_MODE || stored === AUTO_MODE
+		? stored
+		: DEFAULT_THEME;
 }

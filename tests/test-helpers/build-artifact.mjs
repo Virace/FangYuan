@@ -107,13 +107,7 @@ function runBuildCommand(scenario, extraEnv) {
 		timeout: buildTimeoutMs,
 	};
 
-	return process.platform === "win32"
-		? spawnSync(
-				process.env.ComSpec ?? "cmd.exe",
-				["/d", "/s", "/c", "pnpm", "build"],
-				options,
-			)
-		: spawnSync("pnpm", ["build"], options);
+	return spawnSync("aube", ["run", "--no-install", "build"], options);
 }
 
 export async function createBuildRun(t) {

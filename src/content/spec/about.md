@@ -13,8 +13,8 @@
 ::github{repo="Virace/FangYuan"}
 
 - 主题仓库：[Virace/FangYuan](https://github.com/Virace/FangYuan)
-- 相关文章：[内容与主题分离，以及评论接入](/content-theme-separation-and-comments/)
-- 文章总览：[归档页](/archive/)
+- 使用指南：[FangYuan 简明指南](../guide/)
+- 文章总览：[归档页](../archive/)
 
 ## 当前状态
 

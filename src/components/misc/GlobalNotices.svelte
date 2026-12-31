@@ -4,13 +4,21 @@ import { onMount, tick } from "svelte";
 import type { NotificationConfig } from "@/types/config";
 import NoticeItem from "./NoticeItem.svelte";
 
-export let closeLabel: string;
-export let pinnedLabel: string;
-export let regionLabel: string;
-export let placement: NotificationConfig;
-let rendered: Notice[] = [];
-let polite: { id: number; message: string } | null = null;
-let urgent: { id: number; message: string } | null = null;
+let {
+	closeLabel,
+	pinnedLabel,
+	regionLabel,
+	placement,
+}: {
+	closeLabel: string;
+	pinnedLabel: string;
+	regionLabel: string;
+	placement: NotificationConfig;
+} = $props();
+type Announcement = { id: number; message: string };
+let rendered = $state.raw<Notice[]>([]);
+let polite = $state.raw<Announcement | null>(null);
+let urgent = $state.raw<Announcement | null>(null);
 let layer: HTMLElement;
 
 onMount(() => {

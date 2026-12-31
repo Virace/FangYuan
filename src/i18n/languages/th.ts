@@ -10,6 +10,10 @@ export const th: Translation = {
 	[Key.about]: "เกี่ยวกับ",
 	[Key.archive]: "คลัง",
 	[Key.search]: "ค้นหา",
+	[Key.searchClear]: "ล้างการค้นหา",
+	[Key.searchEmpty]: "ไม่พบผลลัพธ์ที่ตรงกัน",
+	[Key.searchEmptyHint]: "ลองใช้คำค้นอื่นหรือวลีที่สั้นลง",
+	[Key.searchUnavailable]: "ไม่สามารถค้นหาได้ในขณะนี้ โปรดลองอีกครั้งภายหลัง",
 
 	[Key.tags]: "ป้ายกำกับ",
 	[Key.categories]: "หมวดหมู่",

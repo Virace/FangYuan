@@ -3,18 +3,33 @@ import type { CommentCaptchaState } from "@utils/comments/provider";
 import CommentCaptchaIframeWidget from "./CommentCaptchaIframeWidget.svelte";
 import CommentCaptchaInlineValue from "./CommentCaptchaInlineValue.svelte";
 
-export let captchaState: CommentCaptchaState | null = null;
-export let captchaBusy = false;
-export let captchaValue = "";
-export let inline = false;
-export let stacked = false;
-export let autoFocusCaptchaInput = false;
-export let onRefreshCaptcha: (() => void | Promise<void>) | null = null;
-export let onPollCaptchaStatus: (() => void | Promise<void>) | null = null;
-export let onCancelCaptcha: (() => void) | null = null;
-export let onSubmitCaptcha: (() => void | Promise<void>) | null = null;
+type Props = {
+	captchaState?: CommentCaptchaState | null;
+	captchaBusy?: boolean;
+	captchaValue?: string;
+	inline?: boolean;
+	stacked?: boolean;
+	autoFocusCaptchaInput?: boolean;
+	onRefreshCaptcha?: (() => void | Promise<void>) | null;
+	onPollCaptchaStatus?: (() => void | Promise<void>) | null;
+	onCancelCaptcha?: (() => void) | null;
+	onSubmitCaptcha?: (() => void | Promise<void>) | null;
+};
 
-$: challenge = captchaState?.challenge ?? null;
+let {
+	captchaState,
+	captchaBusy = false,
+	captchaValue = $bindable(""),
+	inline = false,
+	stacked = false,
+	autoFocusCaptchaInput = false,
+	onRefreshCaptcha,
+	onPollCaptchaStatus,
+	onCancelCaptcha,
+	onSubmitCaptcha,
+}: Props = $props();
+
+const challenge = $derived(captchaState?.challenge);
 </script>
 
 {#if challenge?.mode === "inline_value"}

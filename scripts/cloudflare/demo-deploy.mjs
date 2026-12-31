@@ -13,7 +13,6 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(currentDir, "..", "..");
 const qingYanRoot = path.resolve(repoRoot, "..", "QingYan");
 const wranglerConfig = path.join(repoRoot, "wrangler.demo.jsonc");
-const pnpmBin = "pnpm";
 const wranglerBin = "wrangler";
 
 function parseArgs(argv) {
@@ -111,7 +110,7 @@ function buildSite(options) {
 	}
 	run(
 		"build FangYuan demo",
-		pnpmBin,
+		"aube",
 		["run", "build:internal"],
 		buildEnv(options),
 	);

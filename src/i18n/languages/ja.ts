@@ -12,6 +12,11 @@ export const ja: Translation = {
 	[Key.about]: "このサイトについて",
 	[Key.archive]: "アーカイブ",
 	[Key.search]: "検索",
+	[Key.searchClear]: "検索をクリア",
+	[Key.searchEmpty]: "一致する結果がありません",
+	[Key.searchEmptyHint]: "別のキーワードか、より短い語句をお試しください。",
+	[Key.searchUnavailable]:
+		"検索できません。しばらくしてから再度お試しください。",
 
 	[Key.tags]: "タグ",
 	[Key.categories]: "カテゴリ",

@@ -6,8 +6,7 @@ export const rainColors: readonly string[] = [
 ];
 
 type TextureContext =
-	| CanvasRenderingContext2D
-	| OffscreenCanvasRenderingContext2D;
+	CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export interface RainTextures<T = HTMLCanvasElement | ImageBitmap> {
 	materials: { base: T; glows: T[]; beam: T; underline: T }[];

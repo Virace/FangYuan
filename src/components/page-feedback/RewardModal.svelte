@@ -13,68 +13,68 @@ import {
 	type ScanDirection,
 } from "@utils/browser/reward-projection";
 import type { RewardOption } from "@utils/page-feedback/provider";
-import { onDestroy, tick } from "svelte";
+import { onDestroy, tick, untrack } from "svelte";
 
-export let open = false;
-export let options: RewardOption[] = [];
-export let triggerEl: HTMLElement | null = null;
-export let emitterEls: Array<HTMLElement | null> = [];
-export let onClose: (() => void) | null = null;
+let {
+	open = false,
+	options = [],
+	triggerEl = null,
+	emitterEls = [],
+	onClose = null,
+}: {
+	open?: boolean;
+	options?: RewardOption[];
+	triggerEl?: HTMLElement | null;
+	emitterEls?: Array<HTMLElement | null>;
+	onClose?: (() => void) | null;
+} = $props();
 
 type AnimationPhase = "closed" | "opening" | "settled" | "rescan" | "closing";
 type Placement = "above" | "below";
 
 let layerEl: HTMLDivElement | null = null;
-let cardEl: HTMLDivElement | null = null;
+let cardEl = $state<HTMLDivElement | null>(null);
 let beamCanvasEl: HTMLCanvasElement | null = null;
-let frameEls: Record<string, HTMLElement | null> = {};
-let scanCanvasEls: Record<string, HTMLCanvasElement | null> = {};
+const frameEls: Record<string, HTMLElement | null> = {};
+const scanCanvasEls: Record<string, HTMLCanvasElement | null> = {};
 
-let activeRewardId = "";
-let hasOpenedOnce = false;
-let layerVisible = false;
-let panelActive = false;
-let placement: Placement = "above";
-let cardStyle = "";
-let phase: AnimationPhase = "closed";
+let selectedRewardId = $state("");
+let hasOpenedOnce = $state(false);
+let layerVisible = $state(false);
+let panelActive = $state(false);
+let placement = $state<Placement>("above");
+let cardStyle = $state("");
+let phase = $state<AnimationPhase>("closed");
 let rafId = 0;
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 let animStartTime = 0;
 
-let mountedRewardIds: ReadonlySet<string> = new Set();
-let presentedRewardIds: ReadonlySet<string> = new Set();
-let scanProgressById: Record<string, number> = {};
+let mountedRewardIds = $state.raw<ReadonlySet<string>>(new Set());
+let presentedRewardIds = $state.raw<ReadonlySet<string>>(new Set());
+let scanProgressById = $state.raw<Record<string, number>>({});
 
-$: isDualLayout = options.length === 2;
-$: hasTabs = options.length >= 3;
-
-$: if (
-	options.length > 0 &&
-	!options.some((option) => option.id === activeRewardId)
-) {
-	activeRewardId = options[0].id;
-}
-
-$: visibleOptions = isDualLayout
-	? options
-	: options.filter((option) => option.id === activeRewardId).slice(0, 1);
-
-$: activeTabIndex = Math.max(
-	0,
-	options.findIndex((option) => option.id === activeRewardId),
+const isDualLayout = $derived(options.length === 2);
+const hasTabs = $derived(options.length >= 3);
+const activeTabIndex = $derived(
+	Math.max(
+		0,
+		options.findIndex((option) => option.id === selectedRewardId),
+	),
+);
+const activeRewardId = $derived(options[activeTabIndex]?.id);
+const visibleOptions = $derived(
+	isDualLayout ? options : options.slice(activeTabIndex, activeTabIndex + 1),
 );
 
-$: if (open) {
-	mountVisibleImages(visibleOptions);
-}
-
-$: if (open && (!layerVisible || phase === "closing") && options.length > 0) {
-	void openProjection();
-}
-
-$: if (!open && layerVisible && phase !== "closing") {
-	closeProjection(false);
-}
+$effect(() => {
+	const visible = open && visibleOptions.length > 0;
+	// 动画帧和关闭计时器只由投影控制器推进，不重新触发打开。
+	untrack(() => {
+		if (!visible) closeProjection(false);
+		else if (!layerVisible || phase === "closing") void openProjection();
+		else mountVisibleImages(visibleOptions);
+	});
+});
 
 function mountVisibleImages(list: readonly RewardOption[]) {
 	let changed = false;
@@ -379,6 +379,7 @@ function runProjectionAnimation(nextPhase: "opening" | "rescan") {
 
 async function openProjection() {
 	stopAnimation();
+	phase = "opening";
 	hasOpenedOnce = true;
 	mountVisibleImages(visibleOptions);
 	setAllScanProgress(prefersReducedMotion() ? 1 : 0);
@@ -386,12 +387,13 @@ async function openProjection() {
 	panelActive = false;
 
 	await tick();
+	if (!open || !layerVisible) return;
 	showTopLayer();
 	updateCardPosition();
 	attachGlobalListeners();
 
 	requestAnimationFrame(() => {
-		if (!layerVisible) {
+		if (!open || !layerVisible) {
 			return;
 		}
 		updateCardPosition();
@@ -435,11 +437,7 @@ function handleSwitchOption(nextId: string) {
 	if (nextId === activeRewardId) {
 		return;
 	}
-	activeRewardId = nextId;
-	const target = options.find((option) => option.id === nextId);
-	if (target) {
-		mountVisibleImages([target]);
-	}
+	selectedRewardId = nextId;
 	void tick().then(() => {
 		if (!layerVisible || phase === "closing") {
 			return;
@@ -533,7 +531,7 @@ onDestroy(() => {
 		>
 			<div class="reward-qr-grid" data-layout={isDualLayout ? "dual" : "single"}>
 				{#each visibleOptions as option (option.id)}
-					{@const accent = resolveRewardAccent(option.id, option.name)}
+					{const accent = $derived(resolveRewardAccent(option.id, option.name))}
 					<div
 						class="reward-qr-slot"
 						style={`--reward-slot-accent:${accent.main};--reward-slot-bright:${accent.bright};`}
@@ -541,13 +539,12 @@ onDestroy(() => {
 						<div bind:this={frameEls[option.id]} class="reward-qr-frame">
 							{#if option.image && mountedRewardIds.has(option.id)}
 								<img
-									class="reward-qr-image"
-									class:reward-qr-image-presented={presentedRewardIds.has(option.id)}
+									class={["reward-qr-image", presentedRewardIds.has(option.id) && "reward-qr-image-presented"]}
 									style={`clip-path:${getClipPathForProgress(scanProgressById[option.id])};`}
 									src={option.image}
 									alt={option.alt ?? option.name}
-									on:load={() => presentRewardImage(option.id)}
-									on:error={() => presentRewardImage(option.id)}
+									onload={() => presentRewardImage(option.id)}
+									onerror={() => presentRewardImage(option.id)}
 								/>
 							{/if}
 							<canvas
@@ -575,7 +572,7 @@ onDestroy(() => {
 							type="button"
 							class="reward-tab-btn"
 							data-active={option.id === activeRewardId ? "true" : "false"}
-							on:click={() => handleSwitchOption(option.id)}
+							onclick={() => handleSwitchOption(option.id)}
 						>
 							{option.name}
 						</button>

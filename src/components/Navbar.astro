@@ -6,7 +6,8 @@ import {
 	navBarI18n,
 	siteConfig,
 } from "../config";
-import { resolveI18nKey } from "../i18n/translation";
+import I18nKey from "../i18n/i18nKey";
+import { i18n, resolveI18nKey } from "../i18n/translation";
 import { type ResolvedNavBarLink } from "../types/config";
 import { getContentRouteManifest } from "../utils/content-routes";
 import { resolveConfigAssetUrl } from "../utils/image-source";
@@ -112,46 +113,49 @@ const hasDualLogo = Boolean(
         </div>
         <div class="navbar-tools" style={{ "--theme-buttons": siteConfig.themeColor.fixed ? 1 : 2 }}>
             <div class="flex h-11 justify-end">
-                <Search client:only="svelte"></Search>
+                <Search client:only="svelte" searchLabel={i18n(I18nKey.search)} />
             </div>
             {!siteConfig.themeColor.fixed && (
-                    <button aria-label="Display Settings" class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
+                    <button aria-label="Display Settings" aria-expanded="false" aria-controls="display-setting" class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
                         <Icon is:inline name="material-symbols:palette-outline" class="text-xl"></Icon>
                     </button>
             )}
             <div>
                 <LightDarkSwitch></LightDarkSwitch>
             </div>
-            <button aria-label="Menu" name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 md:hidden!" id="nav-menu-switch">
+            <button aria-label="Menu" aria-expanded="false" aria-controls="nav-menu-panel" name="Nav Menu" class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90 md:hidden!" id="nav-menu-switch">
                 <Icon is:inline name="material-symbols:menu-rounded" class="text-xl"></Icon>
             </button>
         </div>
         <NavMenuPanel links={links}></NavMenuPanel>
-        <DisplaySettings></DisplaySettings>
+        {!siteConfig.themeColor.fixed && <DisplaySettings />}
     </div>
 </div>
 
 <script>
-function loadButtonScript() {
-    let settingBtn = document.getElementById("display-settings-switch");
-    if (settingBtn) {
-        settingBtn.onclick = function () {
-            let settingPanel = document.getElementById("display-setting");
-            if (settingPanel) {
-                settingPanel.classList.toggle("float-panel-closed");
-            }
-        };
-    }
+function bindPanel(buttonId: string) {
+    const button = document.getElementById(buttonId);
+    const panelId = button?.getAttribute("aria-controls");
+    const panel = panelId && document.getElementById(panelId);
+    if (!button || !panel) return;
 
-    let menuBtn = document.getElementById("nav-menu-switch");
-    if (menuBtn) {
-        menuBtn.onclick = function () {
-            let menuPanel = document.getElementById("nav-menu-panel");
-            if (menuPanel) {
-                menuPanel.classList.toggle("float-panel-closed");
-            }
-        };
-    }
+    const setOpen = (open: boolean) => {
+        panel.inert = !open;
+        panel.classList.toggle("float-panel-closed", !open);
+        button.setAttribute("aria-expanded", String(open));
+    };
+
+    button.addEventListener("click", () => setOpen(panel.inert));
+    document.addEventListener("click", (event) => {
+        if (panel.inert || !(event.target instanceof Element) || button.contains(event.target)) return;
+        if (!panel.contains(event.target) || event.target.closest("a")) setOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+        if (panel.inert || event.key !== "Escape") return;
+        if (panel.contains(document.activeElement)) button.focus();
+        setOpen(false);
+    });
+    document.addEventListener("swup:visit:start", () => setOpen(false));
 }
 
 function normalizeNavPath(pathname: string) {
@@ -178,20 +182,22 @@ function syncActiveNavLinks() {
     }
 }
 
-loadButtonScript();
-syncActiveNavLinks();
-
-if (window?.swup?.hooks) {
-    window.swup.hooks.on("page:view", syncActiveNavLinks);
-} else {
-    document.addEventListener("swup:enable", () => {
-        window?.swup?.hooks?.on("page:view", syncActiveNavLinks);
-    });
+// 导航栏不在 Swup 置换区域内，切页重放内联脚本时保留原来的监听器。
+const navbar = document.getElementById("navbar");
+if (navbar && navbar.dataset.bound !== "true") {
+    navbar.dataset.bound = "true";
+    bindPanel("display-settings-switch");
+    bindPanel("nav-menu-switch");
+    syncActiveNavLinks();
+    document.addEventListener("astro:page-load", syncActiveNavLinks);
 }
 </script>
 
 {import.meta.env.PROD && <script is:inline define:vars={{scriptUrl: url('/pagefind/pagefind.js')}}>
 async function loadPagefind() {
+    if (window.pagefind || window.pagefindLoading) return;
+    window.pagefindLoading = true;
+
     try {
         const response = await fetch(scriptUrl, { method: 'HEAD' });
         if (!response.ok) {
@@ -210,12 +216,10 @@ async function loadPagefind() {
         console.log('Pagefind loaded and initialized successfully, event dispatched.');
     } catch (error) {
         console.error('Failed to load Pagefind:', error);
-        window.pagefind = {
-            search: () => Promise.resolve({ results: [] }),
-            options: () => Promise.resolve(),
-        };
         document.dispatchEvent(new CustomEvent('pagefindloaderror'));
         console.log('Pagefind load error, event dispatched.');
+    } finally {
+        window.pagefindLoading = false;
     }
 }
 

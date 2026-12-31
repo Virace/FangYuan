@@ -1,13 +1,9 @@
 import rss from "@astrojs/rss";
 import { getSortedPosts } from "@utils/content/posts";
 import { renderFeedHtml } from "@utils/content/rss";
-import { url } from "@utils/permalink/urls";
+import { getAbsolutePublicUrl, url } from "@utils/permalink/urls";
 import type { APIContext } from "astro";
 import { siteConfig } from "@/config";
-
-export function getAbsolutePublicUrl(site: URL, publicPath: string): string {
-	return new URL(url(publicPath), site).href;
-}
 
 function getRequiredPublicPath(post: {
 	id: string;
